@@ -66,3 +66,7 @@ class FicheMarge:
     tva_due_revente: Decimal
     marge_nette_ht: Decimal
     alertes: tuple[str, ...] = ()
+    # Carte grise et malus refacturés au client final : hors du coût de revient,
+    # ajoutés au prix qu'il paie au total.
+    taxes_refacturees: bool = False
+    prix_client_ttc: Decimal | None = None

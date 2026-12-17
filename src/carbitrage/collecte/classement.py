@@ -68,6 +68,7 @@ def classer(
     p: Parametres,
     date_achat: date,
     region: str | None = None,
+    taxes_refacturees: bool = False,
 ) -> tuple[list[Affaire], list[Ecartee]]:
     """Calcule la marge de chaque annonce et les trie de la plus forte à la plus faible."""
     affaires: list[Affaire] = []
@@ -78,7 +79,8 @@ def classer(
             ecartees.append(Ecartee(a, "pas assez d'annonces françaises comparables pour estimer la revente"))
             continue
         try:
-            fiche = calculer_marge(vers_vehicule(a, estimation.prix_ttc, region), p, date_achat)
+            fiche = calculer_marge(vers_vehicule(a, estimation.prix_ttc, region), p, date_achat,
+                                   taxes_refacturees=taxes_refacturees)
         except ValueError as erreur:
             ecartees.append(Ecartee(a, str(erreur)))
             continue

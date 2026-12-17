@@ -42,6 +42,8 @@ def main() -> None:
     parser.add_argument("--pages", type=int, default=2)
     parser.add_argument("--pages-fr", type=int, default=10, help="pages d'annonces françaises pour estimer la revente")
     parser.add_argument("--top", type=int, default=10)
+    parser.add_argument("--taxes-garage", action="store_true",
+                        help="carte grise et malus payés par le garage (par défaut : refacturés au client)")
     parser.add_argument("--precision-min", choices=("fine", "moyenne", "large"), default="moyenne",
                         help="précision minimale de la revente estimée pour classer une annonce")
     args = parser.parse_args()
@@ -52,7 +54,8 @@ def main() -> None:
     references_fr = collecter(
         "FR", autoscout24.Criteres(args.marque, args.modele, prix_min=args.prix_min, km_max=args.km_max, annee_min=args.annee_min), args.pages_fr
     )
-    affaires, ecartees = classer(annonces, references_fr, charger_pour_date(DOSSIER_PARAMETRES, jour), jour)
+    affaires, ecartees = classer(annonces, references_fr, charger_pour_date(DOSSIER_PARAMETRES, jour), jour,
+                                 taxes_refacturees=not args.taxes_garage)
     ordre = ("fine", "moyenne", "large")
     imprecises = [af for af in affaires if ordre.index(af.estimation.precision) > ordre.index(args.precision_min)]
     affaires = [af for af in affaires if af not in imprecises]
@@ -67,6 +70,9 @@ def main() -> None:
         print(f"    {a.pays}, {a.date_premiere_immat:%m/%Y}, {a.kilometrage:,} km".replace(",", " ")
               + f"  |  achat {euros(f.achat_ht)} HT  |  revente {euros(af.estimation.prix_ttc)} TTC"
               + f" ({af.estimation.nb_comparables} comparables, précision {af.estimation.precision})")
+        if f.prix_client_ttc is not None and f.malus + f.carte_grise > 0:
+            print(f"    prix client {euros(f.prix_client_ttc)} TTC, dont carte grise et malus refacturés"
+                  f" {euros(f.malus + f.carte_grise)} (malus {euros(f.malus)})")
         print(f"    {a.url}")
     if ecartees:
         raisons: dict[str, int] = {}

@@ -56,7 +56,10 @@ def calculer_marge(
     p: Parametres,
     date_achat: date,
     transport_marchand: Decimal | None = None,
+    taxes_refacturees: bool = False,
 ) -> FicheMarge:
+    """Marge nette HT. Avec taxes_refacturees, carte grise et malus sont refacturés
+    au client : ils sortent du coût de revient et s'ajoutent à son prix total."""
     alertes: list[str] = []
     if p.provisoire:
         alertes.append("Barèmes provisoires : résultat indicatif, à ne pas utiliser pour acheter.")
@@ -78,7 +81,8 @@ def calculer_marge(
         alertes.append("CO2 inconnu : malus non calculé, marge surestimée possible.")
         malus = ZERO
 
-    cout = achat_ht + transport + droits + documents + carte_grise + malus
+    taxes = carte_grise + malus
+    cout = achat_ht + transport + droits + documents + (ZERO if taxes_refacturees else taxes)
 
     revente_ttc = v.prix_revente_ttc
     if regime is RegimeTVA.MARGE:
@@ -90,6 +94,14 @@ def calculer_marge(
     revente_ht = revente_ttc - tva_due
 
     marge = revente_ht - cout
+    prix_client = None
+    if taxes_refacturees:
+        prix_client = v.prix_revente_ttc + taxes
+        if malus > 0:
+            alertes.append(
+                f"Malus refacturé : le client paiera {f"{_arrondi(malus):,.2f}".replace(",", " ").replace(".", ",")} € de plus que pour un véhicule "
+                "équivalent déjà immatriculé en France, au prix estimé."
+            )
     if marge < 0:
         alertes.append("Marge négative : affaire non rentable.")
 
@@ -108,4 +120,6 @@ def calculer_marge(
         tva_due_revente=_arrondi(tva_due),
         marge_nette_ht=_arrondi(marge),
         alertes=tuple(alertes),
+        taxes_refacturees=taxes_refacturees,
+        prix_client_ttc=None if prix_client is None else _arrondi(prix_client),
     )

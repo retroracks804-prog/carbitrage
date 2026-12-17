@@ -75,8 +75,10 @@ def afficher(f: FicheMarge, p: Parametres) -> str:
         ligne("Transport", f.transport_ht, f.transport_ht * t),
         ligne("Douane", f.douane),
         ligne("Documents", f.documents_ht, f.documents_ht * t),
-        ligne("Carte grise (taxe)", f.carte_grise),
-        ligne("Malus (taxe)", f.malus),
+    ]
+    if not f.taxes_refacturees:
+        lignes += [ligne("Carte grise (taxe)", f.carte_grise), ligne("Malus (taxe)", f.malus)]
+    lignes += [
         ligne("Total", f.cout_revient_ht),
         "",
         "Revente",
@@ -85,6 +87,14 @@ def afficher(f: FicheMarge, p: Parametres) -> str:
         "",
         ligne("MARGE NETTE", f.marge_nette_ht),
     ]
+    if f.taxes_refacturees:
+        lignes += [
+            "",
+            "Refacturé au client (taxes, hors TVA)",
+            f"  {'Carte grise':<28}{euros(f.carte_grise):>14}",
+            f"  {'Malus':<28}{euros(f.malus):>14}",
+            f"  {'Prix total client':<28}{euros(f.prix_client_ttc):>14} TTC",
+        ]
     if f.alertes:
         lignes += ["", "Alertes"] + [f"  - {a}" for a in f.alertes]
     return "\n".join(lignes)
@@ -97,10 +107,12 @@ def main() -> None:
     parser.add_argument("--bareme", type=Path, default=None, help="forcer un fichier de barème précis")
     parser.add_argument("--date", type=date.fromisoformat, default=date.today())
     parser.add_argument("--transport", type=Decimal, default=None, help="forfait transport HT du marchand")
+    parser.add_argument("--taxes-refacturees", action="store_true",
+                        help="carte grise et malus refacturés au client final")
     args = parser.parse_args()
 
     p = charger(args.bareme) if args.bareme else charger_pour_date(args.parametres, args.date)
-    fiche = calculer_marge(lire_vehicule(args.vehicule), p, args.date, args.transport)
+    fiche = calculer_marge(lire_vehicule(args.vehicule), p, args.date, args.transport, args.taxes_refacturees)
     print(afficher(fiche, p))
 
 

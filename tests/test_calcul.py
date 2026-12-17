@@ -160,3 +160,25 @@ def test_alerte_marge_negative(p):
     f = calculer_marge(vehicule(prix_revente_ttc=D("20000")), p, ACHAT)
     assert f.marge_nette_ht < 0
     assert any("négative" in a for a in f.alertes)
+
+
+def test_taxes_refacturees_au_client():
+    """Carte grise et malus refacturés : hors coût de revient, ajoutés au prix client."""
+    from datetime import date as _d
+    from decimal import Decimal as _D
+    from carbitrage.marge import TypeVendeur as _T, Vehicule as _V, calculer_marge as _c
+    from carbitrage.marge.parametres import charger as _ch
+    from pathlib import Path as _P
+    p = _ch(_P(__file__).parent.parent / "parametres" / "baremes" / "2026-01-01.json")
+    v = _V(prix_achat=_D("30000"), pays_origine="DE", type_vendeur=_T.PARTICULIER,
+           date_premiere_immat=_d(2024, 1, 10), kilometrage=30000, puissance_fiscale=12,
+           prix_revente_ttc=_D("45000"), co2_g_km=170)
+    garage = _c(v, p, _d(2026, 12, 17))
+    client = _c(v, p, _d(2026, 12, 17), taxes_refacturees=True)
+    taxes = garage.carte_grise + garage.malus
+    assert garage.malus > 0
+    assert client.cout_revient_ht == garage.cout_revient_ht - taxes
+    assert client.marge_nette_ht == garage.marge_nette_ht + taxes
+    assert client.prix_client_ttc == _D("45000") + taxes
+    assert garage.prix_client_ttc is None
+    assert any("Malus refacturé" in a for a in client.alertes)

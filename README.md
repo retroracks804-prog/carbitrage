@@ -85,6 +85,15 @@ python -m carbitrage.marge exemples/golf_allemagne.json --date 2026-12-17
 python -m carbitrage.marge exemples/golf_allemagne.json --transport 650
 ```
 
+## Carte grise et malus refacturés au client
+
+Par défaut, le classement des annonces (`carbitrage.collecte`) considère que la
+carte grise et le malus sont refacturés au client final : ils sortent du coût de
+revient et s'ajoutent au prix total que paie le client. Le classement affiche ce
+prix total et le malus, pour voir l'écart avec un véhicule équivalent déjà
+immatriculé en France. Option `--taxes-garage` pour les compter à la charge du
+garage. Pour une fiche seule : `python -m carbitrage.marge … --taxes-refacturees`.
+
 ## Reste à faire
 
 - Ajouter d'autres sites européens (2dehands, Gocar, Marktplaats, Subito, Coches.net). Leboncoin, La Centrale et mobile.de bloquent les robots : pas de contournement, voie officielle à étudier.
