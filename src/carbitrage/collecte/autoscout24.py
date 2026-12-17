@@ -142,6 +142,19 @@ def analyser_page(html: str, pays: str) -> list[Annonce]:
     return [a for a in (_annonce(b, pays) for b in listings) if a is not None]
 
 
+def respecte(a: Annonce, c: Criteres) -> bool:
+    """L'annonce respecte-t-elle les critères de prix, de kilométrage et d'année ?"""
+    if c.prix_max is not None and a.prix > c.prix_max:
+        return False
+    if c.prix_min is not None and a.prix < c.prix_min:
+        return False
+    if c.km_max is not None and a.kilometrage > c.km_max:
+        return False
+    if c.annee_min is not None and a.date_premiere_immat.year < c.annee_min:
+        return False
+    return True
+
+
 def rechercher(
     pays: str,
     criteres: Criteres,
@@ -154,6 +167,7 @@ def rechercher(
         annonces = analyser_page(lire(url_recherche(pays, criteres, page)), pays)
         if not annonces:
             return
-        yield from annonces
+        # Certains sites du réseau ignorent un filtre de l'adresse : on le revérifie ici.
+        yield from (a for a in annonces if respecte(a, criteres))
         if page < pages:
             time.sleep(pause_s)

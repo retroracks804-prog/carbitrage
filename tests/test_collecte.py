@@ -136,3 +136,12 @@ def test_classement_par_marge():
     assert [x.annonce.id_source for x in affaires] == ["affaire", "cher"]
     assert affaires[0].fiche.marge_nette_ht > affaires[1].fiche.marge_nette_ht
     assert {e.annonce.id_source for e in ecartees} == {"tva?", "polo"}
+
+
+def test_criteres_reverifies_apres_le_site():
+    from carbitrage.collecte.autoscout24 import Criteres, respecte
+    c = Criteres(prix_max=30000, annee_min=2019, km_max=100000)
+    assert respecte(annonce(), c)
+    assert not respecte(annonce(date_premiere_immat=date(2018, 4, 1)), c)
+    assert not respecte(annonce(prix=D("31000")), c)
+    assert not respecte(annonce(kilometrage=120000), c)
