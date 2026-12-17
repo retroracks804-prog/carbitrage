@@ -1,0 +1,11 @@
+{
+  "prix_achat": 23800,
+  "pays_origine": "DE",
+  "type_vendeur": "pro",
+  "regime_vendeur": "normal",
+  "date_premiere_immat": "2022-03-01",
+  "kilometrage": 60000,
+  "puissance_fiscale": 7,
+  "co2_g_km": 130,
+  "prix_revente_ttc": 30000
+}
