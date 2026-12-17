@@ -78,7 +78,10 @@ def calculer_marge(
 
     malus = frais.malus(v, p, date_achat)
     if malus is None:
-        alertes.append("CO2 inconnu : malus non calculé, marge surestimée possible.")
+        alertes.append(
+            "CO2 inconnu : malus non calculé, prix total client sous-estimé possible."
+            if taxes_refacturees else "CO2 inconnu : malus non calculé, marge surestimée possible."
+        )
         malus = ZERO
 
     taxes = carte_grise + malus

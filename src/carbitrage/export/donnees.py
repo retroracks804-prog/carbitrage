@@ -74,8 +74,8 @@ def exporter(
     affaires, vus = [], set()
     for libelle, liste, _ in resultats:
         for af in liste:
-            if ORDRE_PRECISION.index(af.estimation.precision) > limite:
-                continue
+            if ORDRE_PRECISION.index(af.estimation.precision) > limite or af.fiche.marge_nette_ht <= 0:
+                continue  # revente trop imprécise, ou pas d'affaire du tout
             d = affaire_vers_dict(af, libelle)
             if d["id"] not in vus:
                 vus.add(d["id"])
