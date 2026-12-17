@@ -1,0 +1,9 @@
+{
+  "_commentaire": "Pages officielles surveillées. Les URL marquées a_confirmer n'ont pas pu être vérifiées (sites inaccessibles depuis l'environnement de développement) : si une page est introuvable, la veille dépose une alerte « Page injoignable » dans a_valider/. Une entrée sans url est ignorée.",
+  "sources": [
+    {"nom": "malus-co2", "concerne": "Barème du malus écologique CO2", "url": "https://www.service-public.fr/particuliers/vosdroits/F35947", "a_confirmer": true},
+    {"nom": "carte-grise", "concerne": "Coût de la carte grise et taxe régionale par cheval fiscal", "url": "https://www.service-public.fr/particuliers/vosdroits/F19211", "a_confirmer": true},
+    {"nom": "malus-poids", "concerne": "Malus au poids", "url": "", "a_confirmer": true},
+    {"nom": "tva-ue", "concerne": "Taux de TVA des pays de l'UE", "url": "", "a_confirmer": true}
+  ]
+}

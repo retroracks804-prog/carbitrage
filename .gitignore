@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 .venv/
 .env
+parametres/auto/*.json
+parametres/a_valider/*.json

@@ -2,7 +2,7 @@
 
 Usage :
     python -m carbitrage.marge exemples/golf_allemagne.json
-    python -m carbitrage.marge vehicule.json --parametres parametres/exemple.json \
+    python -m carbitrage.marge vehicule.json --bareme parametres/baremes/2026-01-01.json \
         --date 2026-12-17 --transport 750
 """
 
@@ -16,9 +16,9 @@ from pathlib import Path
 
 from .calcul import calculer_marge
 from .modeles import FicheMarge, RegimeVendeur, TypeVendeur, Vehicule
-from .parametres import Parametres, charger
+from .parametres import Parametres, charger, charger_pour_date
 
-PARAMETRES_DEFAUT = Path(__file__).resolve().parents[3] / "parametres" / "exemple.json"
+DOSSIER_PARAMETRES = Path(__file__).resolve().parents[3] / "parametres"
 
 LIBELLES_REGIME = {
     "recuperable": "TVA récupérable",
@@ -93,12 +93,13 @@ def afficher(f: FicheMarge, p: Parametres) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Fiche de marge Carbitrage")
     parser.add_argument("vehicule", type=Path)
-    parser.add_argument("--parametres", type=Path, default=PARAMETRES_DEFAUT)
+    parser.add_argument("--parametres", type=Path, default=DOSSIER_PARAMETRES, help="dossier des barèmes")
+    parser.add_argument("--bareme", type=Path, default=None, help="forcer un fichier de barème précis")
     parser.add_argument("--date", type=date.fromisoformat, default=date.today())
     parser.add_argument("--transport", type=Decimal, default=None, help="forfait transport HT du marchand")
     args = parser.parse_args()
 
-    p = charger(args.parametres)
+    p = charger(args.bareme) if args.bareme else charger_pour_date(args.parametres, args.date)
     fiche = calculer_marge(lire_vehicule(args.vehicule), p, args.date, args.transport)
     print(afficher(fiche, p))
 

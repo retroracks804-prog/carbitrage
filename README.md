@@ -20,9 +20,30 @@ Pour un véhicule, il détermine le régime de TVA puis calcule, en HT :
 | Neuf au sens fiscal | Moins de 6 mois ou au plus 6 000 km | 20 % du prix total |
 | Import hors UE | Suisse, Royaume-Uni, Norvège… | 20 % du prix total, douane dans le coût |
 
-Les barèmes (taux, forfaits transport, carte grise, malus) sont dans
-`parametres/exemple.json`. **Ils sont provisoires et illustratifs** : il faut y
-mettre les valeurs officielles en vigueur avant toute utilisation réelle.
+## Barèmes et mise à jour automatique
+
+Les barèmes sont datés : `parametres/baremes/AAAA-MM-JJ.json`, nommé par sa date
+d'effet. Le moteur applique le barème en vigueur à la date d'achat ; un
+changement de loi = un nouveau fichier, l'ancien reste pour l'historique.
+**Le barème 2026-01-01 actuel est provisoire et illustratif.**
+
+| Donnée | Mise à jour | Validation humaine |
+| --- | --- | --- |
+| Taux de change | Chaque jour ouvré, flux officiel de la BCE | Non, appliqué directement |
+| Forfaits transport | Médiane des coûts saisis par les marchands (90 derniers jours, au moins 5 saisies par pays) | Non |
+| Malus, carte grise, TVA | Veille quotidienne des pages officielles (`parametres/sources_veille.json`) | Oui : une alerte arrive dans `parametres/a_valider/`, le comptable crée le nouveau barème daté |
+
+Les montants fixés par la loi ne sont jamais appliqués sans validation : une page
+mal lue fausserait toutes les marges.
+
+```bash
+python -m carbitrage.mise_a_jour taux        # chaque jour ouvré
+python -m carbitrage.mise_a_jour veille      # chaque jour
+python -m carbitrage.mise_a_jour transport observations.json   # chaque semaine
+```
+
+Les adresses des pages officielles marquées `a_confirmer` n'ont pas pu être
+vérifiées depuis l'environnement de développement (sites inaccessibles).
 
 ## Utilisation
 
@@ -37,4 +58,5 @@ python -m carbitrage.marge exemples/golf_allemagne.json --transport 650
 
 - Barèmes officiels : malus CO2 de l'année, malus au poids, tarifs de carte grise par région.
 - Droits de douane selon l'origine du véhicule (accords préférentiels).
-- Taux de change mis à jour automatiquement.
+- Confirmer les adresses des pages officielles surveillées.
+- Planifier les mises à jour sur le serveur (file de tâches).

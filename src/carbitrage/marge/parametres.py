@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -46,7 +47,40 @@ def _decimaux(d: dict) -> dict:
 
 
 def charger(chemin: str | Path) -> Parametres:
-    brut = json.loads(Path(chemin).read_text(encoding="utf-8"))
+    """Charge un fichier de barème unique."""
+    return _depuis_dict(json.loads(Path(chemin).read_text(encoding="utf-8")))
+
+
+# Fichiers tenus à jour automatiquement (taux de change, transport observé) :
+# ils complètent ou remplacent les valeurs du barème en vigueur.
+SURCHARGES_AUTO = ("taux_change", "transport_par_pays")
+
+
+def bareme_en_vigueur(dossier: str | Path, jour: date) -> Path:
+    """Le barème le plus récent dont la date d'effet est passée.
+
+    Les barèmes vivent dans <dossier>/baremes/AAAA-MM-JJ.json, nommés par
+    leur date d'effet : un changement de loi = un nouveau fichier.
+    """
+    fichiers = sorted(Path(dossier, "baremes").glob("*.json"))
+    candidats = [f for f in fichiers if date.fromisoformat(f.stem) <= jour]
+    if not candidats:
+        raise ValueError(f"Aucun barème en vigueur au {jour.isoformat()}.")
+    return candidats[-1]
+
+
+def charger_pour_date(dossier: str | Path, jour: date) -> Parametres:
+    """Barème en vigueur à cette date, complété par les mises à jour automatiques."""
+    brut = json.loads(bareme_en_vigueur(dossier, jour).read_text(encoding="utf-8"))
+    for nom in SURCHARGES_AUTO:
+        auto = Path(dossier, "auto", f"{nom}.json")
+        if auto.exists():
+            valeurs = json.loads(auto.read_text(encoding="utf-8"))["valeurs"]
+            brut[nom] = {**brut.get(nom, {}), **valeurs}
+    return _depuis_dict(brut)
+
+
+def _depuis_dict(brut: dict) -> Parametres:
     return Parametres(
         taux_tva_france=Decimal(str(brut["taux_tva_france"])),
         taux_tva_pays=_decimaux(brut["taux_tva_pays"]),
