@@ -1,0 +1,32 @@
+# Publie le site dès qu'il change (environ 1 minute). Les annonces sont lues
+# à part, sur la branche « resultats », mise à jour par la collecte.
+name: Site
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/moteur-calcul-marge]
+    paths: ["site/**", ".github/workflows/site.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  publication:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploiement
+        uses: actions/deploy-pages@v4

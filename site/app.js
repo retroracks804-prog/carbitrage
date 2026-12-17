@@ -216,7 +216,10 @@ function afficherMoment() {
 
 async function chargerMoment() {
   try {
-    const r = await fetch("data/affaires.json", { cache: "no-store" });
+    // Les affaires sont mises à jour par la collecte sur la branche « resultats » ;
+    // data/affaires.json sert aux essais en local.
+    let r = await fetch(`https://raw.githubusercontent.com/${DEPOT}/resultats/affaires.json`, { cache: "no-store" }).catch(() => null);
+    if (!r || !r.ok || location.hostname === "localhost") r = await fetch("data/affaires.json", { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     moment = await r.json();
   } catch (e) {

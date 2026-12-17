@@ -1,5 +1,6 @@
-# Collecte les annonces toutes les heures, chiffre les marges et met le site à jour.
-name: Collecte et site
+# Collecte les annonces toutes les heures, chiffre les marges et dépose le
+# résultat (affaires.json) sur la branche « resultats », que le site lit.
+name: Collecte
 
 on:
   schedule:
@@ -7,12 +8,10 @@ on:
   workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
   push:
     branches: [claude/moteur-calcul-marge]
-    paths: ["site/**", "src/**", "recherches.json", "parametres/baremes/**"]
+    paths: ["src/**", "recherches.json", "parametres/baremes/**"]
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: collecte
@@ -35,16 +34,18 @@ jobs:
         run: |
           PYTHONPATH=src python -m carbitrage.mise_a_jour taux || echo "Taux BCE indisponibles, barème conservé"
       - name: Collecte et chiffrage
-        run: PYTHONPATH=src python -m carbitrage.export
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-  publication:
-    needs: collecte
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploiement.outputs.page_url }}
-    steps:
-      - id: deploiement
-        uses: actions/deploy-pages@v4
+        run: PYTHONPATH=src python -m carbitrage.export --sortie /tmp/affaires.json
+      - name: Enregistrer les affaires
+        run: |
+          git config user.name "carbitrage-bot"
+          git config user.email "carbitrage-bot@users.noreply.github.com"
+          for essai in 1 2 3 4 5; do
+            git fetch -q origin resultats
+            git switch -q -C resultats origin/resultats
+            cp /tmp/affaires.json affaires.json
+            git add affaires.json
+            git diff --cached --quiet && break
+            git commit -qm "Affaires du moment"
+            git push -q origin resultats && break
+            sleep 5
+          done
