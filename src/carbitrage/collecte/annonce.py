@@ -35,3 +35,4 @@ class Annonce:
     categorie: str = "voiture"  # "voiture", "utilitaire" ou "moto"
     id_marque: int | None = None  # identifiants du site source, pour retrouver le même modèle ailleurs
     id_modele: int | None = None
+    photo: str | None = None  # adresse de la photo principale sur le site source (non copiée)

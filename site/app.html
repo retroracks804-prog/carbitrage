@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Carbitrage – mes affaires</title>
+<meta name="referrer" content="no-referrer">
+<title>Carbitrage – recherche</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -14,63 +15,97 @@
 <div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 40px">
 <a class="logo" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l6-7 4 4 8-9" stroke="#0A0A0A" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Carbitrage</span></a>
-<nav><a class="actif" href="app.html">Affaires</a></nav>
+<nav>
+<a href="#" id="onglet-recherche" class="actif">Recherche</a>
+<a href="#moment" id="onglet-moment">Affaires du moment</a>
+</nav>
 </div>
-<span class="muted" style="font-size: 13px" id="maj"></span>
+<button type="button" class="lien" id="ouvrir-cle">Clé d’accès</button>
 </div>
 </header>
 
-<div id="vue-liste" class="page">
+<!-- Recherche en direct -->
+<div id="vue-recherche" class="page">
+<form class="filtres" id="form-recherche">
+<h2>Nouvelle recherche</h2>
+<div class="champ"><label for="r-type">Type de véhicule</label><select id="r-type"><option value="voiture">Voiture</option><option value="utilitaire">Utilitaire</option><option value="moto">Moto</option></select></div>
+<div class="champ"><label for="r-marque">Marque</label><input id="r-marque" list="marques" required placeholder="ex. Renault" autocomplete="off"><datalist id="marques"></datalist></div>
+<div class="champ"><label for="r-modele">Modèle</label><input id="r-modele" placeholder="ex. Clio (vide = tous)" autocomplete="off"></div>
+<fieldset class="champ" style="border: none; padding: 0; margin: 0">
+<legend style="font-size: 12px; font-weight: 500; color: var(--ink-3); margin-bottom: 8px">Pays d’achat</legend>
+<div class="pays" id="r-pays"></div>
+</fieldset>
+<div class="deux">
+<div class="champ"><label for="r-annee">Année min.</label><input id="r-annee" inputmode="numeric" placeholder="aucune"></div>
+<div class="champ"><label for="r-km">Km max.</label><input id="r-km" inputmode="numeric" placeholder="aucun"></div>
+</div>
+<div class="champ"><label for="r-prix">Prix max. de l’annonce</label><input id="r-prix" inputmode="numeric" placeholder="aucun"></div>
+<button class="btn noir" type="submit" id="lancer">Lancer la recherche</button>
+<p class="note">La recherche parcourt AutoScout24 en direct dans les pays choisis, puis compare chaque annonce aux annonces françaises du même modèle. Comptez 2 à 3 minutes.</p>
+</form>
+
+<main class="liste">
+<div id="etat" class="carte etat" hidden></div>
+<div class="entete" id="entete-resultats" hidden>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 class="display" id="titre-resultats"></h1>
+<p class="muted" style="font-size: 14px" id="resume-resultats"></p>
+</div>
+<div class="tri" role="group" aria-label="Afficher">
+<button type="button" data-voir="chiffrees" aria-pressed="true">Chiffrées</button>
+<button type="button" data-voir="toutes" aria-pressed="false">Toutes</button>
+</div>
+</div>
+<div class="grille" id="cartes"></div>
+<div id="accueil-recherche" class="carte" style="padding: 32px; display: flex; flex-direction: column; gap: 12px">
+<h1 class="display" style="font-size: 28px">Que cherchez-vous ?</h1>
+<p class="muted" style="font-size: 15px; line-height: 1.6">Choisissez une marque et un modèle à gauche, puis lancez la recherche. Chaque annonce trouvée s’affiche avec sa photo, son prix d’achat HT, la revente estimée en France et votre marge nette.</p>
+<div id="historique"></div>
+</div>
+</main>
+</div>
+
+<!-- Affaires du moment (collecte automatique) -->
+<div id="vue-moment" class="page" hidden>
 <form class="filtres" id="filtres">
-<h2>Recherche</h2>
+<h2>Affaires du moment</h2>
 <div class="champ"><label for="f-type">Type de véhicule</label><select id="f-type"><option value="">Tous</option><option value="voiture">Voitures</option><option value="utilitaire">Utilitaires</option><option value="moto">Motos</option></select></div>
 <div class="champ"><label for="f-marque">Marque</label><select id="f-marque"><option value="">Toutes les marques</option></select></div>
-<div class="champ"><label for="f-modele">Modèle</label><input id="f-modele" placeholder="ex. X3, Transit, MT-07"></div>
+<div class="champ"><label for="f-modele">Modèle</label><input id="f-modele" placeholder="ex. X3, Transit"></div>
 <div class="champ"><label for="f-pays">Pays d’achat</label><select id="f-pays"><option value="">Tous les pays</option></select></div>
-<div class="deux">
-<div class="champ"><label for="f-annee">Année min.</label><input id="f-annee" inputmode="numeric" placeholder="aucune"></div>
-<div class="champ"><label for="f-km">Km max.</label><input id="f-km" inputmode="numeric" placeholder="aucun"></div>
-</div>
 <div class="deux">
 <div class="champ"><label for="f-achat">Achat max. HT</label><input id="f-achat" inputmode="numeric" placeholder="aucun"></div>
 <div class="champ"><label for="f-marge">Marge min. HT</label><input id="f-marge" inputmode="numeric" placeholder="0"></div>
 </div>
-<div class="champ"><label for="f-prec">Précision de la revente</label><select id="f-prec"><option value="">Fine ou moyenne</option><option value="fine">Fine uniquement</option></select></div>
+<label class="case"><input type="checkbox" id="f-fiables" checked> Masquer les marges à vérifier</label>
 <button class="btn" type="reset">Effacer les filtres</button>
-<p class="note">Les annonces sont collectées et chiffrées automatiquement toutes les heures.</p>
+<p class="note" id="maj"></p>
 </form>
-
 <main class="liste">
 <div class="entete">
 <div style="display: flex; flex-direction: column; gap: 8px">
-<h1 class="display" id="titre">Affaires</h1>
+<h1 class="display" id="titre">Affaires du moment</h1>
 <p class="muted" style="font-size: 14px" id="resume">Chargement…</p>
 </div>
-<div class="tri" role="group" aria-label="Trier par">
-<button type="button" data-tri="marge" aria-pressed="true">Marge</button>
-<button type="button" data-tri="achat" aria-pressed="false">Prix d’achat</button>
-<button type="button" data-tri="recent" aria-pressed="false">Plus récents</button>
 </div>
-</div>
-<div class="carte tableau">
-<table class="t">
-<thead><tr>
-<th scope="col" style="width: 36%">Véhicule</th>
-<th scope="col" style="width: 8%">Pays</th>
-<th scope="col" class="d" style="width: 15%">Achat HT</th>
-<th scope="col" class="d" style="width: 15%">Revente TTC</th>
-<th scope="col" style="width: 10%">Précision</th>
-<th scope="col" class="d" style="width: 16%">Marge nette HT</th>
-</tr></thead>
-<tbody id="lignes"></tbody>
-</table>
-<p class="vide" id="vide" hidden>Aucune affaire ne correspond à ces critères.</p>
-</div>
-<p class="note" id="avert"></p>
+<div class="grille" id="cartes-moment"></div>
+<p class="vide carte" id="vide" hidden>Aucune affaire ne correspond à ces critères.</p>
 </main>
 </div>
 
 <div id="vue-fiche" hidden></div>
+
+<dialog id="dialogue-cle" class="carte">
+<form method="dialog" id="form-cle" style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="font-size: 18px">Clé d’accès GitHub</h2>
+<p class="muted" style="font-size: 14px; line-height: 1.6">Les recherches tournent sur GitHub. Pour les lancer, collez une clé d’accès GitHub (« fine-grained token ») limitée au dépôt carbitrage, avec la permission <b>Actions : lecture et écriture</b> et <b>Contents : lecture</b>. Elle reste uniquement dans ce navigateur.</p>
+<div class="champ"><label for="cle">Clé</label><input id="cle" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+<div style="display: flex; gap: 12px; justify-content: flex-end">
+<button class="btn" value="annuler" type="submit">Annuler</button>
+<button class="btn noir" value="ok" type="submit">Enregistrer</button>
+</div>
+</form>
+</dialog>
 
 <script src="app.js"></script>
 </body>

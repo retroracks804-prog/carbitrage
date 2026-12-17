@@ -105,6 +105,13 @@ def _detail(brut: dict, icone: str, nom: str) -> str:
     return ""
 
 
+def _photo(brut: dict) -> str | None:
+    images = brut.get("images")
+    if isinstance(images, list) and images and isinstance(images[0], str):
+        return re.sub(r"/\d+x\d+\.webp$", "/480x360.webp", images[0])
+    return None
+
+
 def _id_marque(brut: dict) -> int | None:
     m = re.search(r"make_id:(\d+)", str(_premier(brut, "tracking.modelTaxonomy") or ""))
     return int(m.group(1)) if m else None
@@ -146,6 +153,7 @@ def _annonce(brut: dict, pays: str, categorie: str = "voiture") -> Annonce | Non
         categorie=categorie,
         id_marque=_id_marque(brut),
         id_modele=_entier(_premier(brut, "vehicle.modelId")),
+        photo=_photo(brut),
     )
 
 

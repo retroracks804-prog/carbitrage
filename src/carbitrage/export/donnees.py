@@ -12,7 +12,8 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from ..collecte.classement import Affaire
+from ..collecte.annonce import Annonce
+from ..collecte.classement import Affaire, Ecartee
 
 ORDRE_PRECISION = ("fine", "moyenne", "large")
 
@@ -21,11 +22,13 @@ def _n(x: Decimal | None) -> float | None:
     return None if x is None else float(x)
 
 
-def affaire_vers_dict(af: Affaire, libelle: str) -> dict:
-    a, e, f = af.annonce, af.estimation, af.fiche
+# Au-delà, l'écart de prix est plus souvent une erreur de comparaison qu'une affaire.
+MARGE_SUSPECTE = Decimal("0.30")
+
+
+def annonce_vers_dict(a: Annonce) -> dict:
     return {
         "id": hashlib.sha1(f"{a.source}:{a.id_source}".encode()).hexdigest()[:12],
-        "recherche": libelle,
         "categorie": a.categorie,
         "marque": a.marque,
         "modele": a.modele,
@@ -40,6 +43,18 @@ def affaire_vers_dict(af: Affaire, libelle: str) -> dict:
         "vendeur_pro": a.vendeur_pro,
         "source": a.source,
         "url": a.url,
+        "photo": a.photo,
+        "prix_annonce": _n(a.prix),
+        "devise": a.devise,
+    }
+
+
+def affaire_vers_dict(af: Affaire, libelle: str) -> dict:
+    a, e, f = af.annonce, af.estimation, af.fiche
+    suspecte = f.revente_ht > 0 and f.marge_nette_ht > f.revente_ht * MARGE_SUSPECTE
+    return {
+        **annonce_vers_dict(a),
+        "recherche": libelle,
         "regime": f.regime.value,
         "achat_ht": _n(f.achat_ht),
         "achat_ttc": _n(f.achat_ttc),
@@ -58,8 +73,15 @@ def affaire_vers_dict(af: Affaire, libelle: str) -> dict:
         "comparables": e.nb_comparables,
         "revente_bas": _n(e.bas),
         "revente_haut": _n(e.haut),
-        "alertes": [x for x in f.alertes if not x.startswith("Barèmes provisoires")],
+        "a_verifier": bool(suspecte or e.nb_comparables < 4 or e.precision == "large"),
+        "alertes": [x for x in f.alertes if not x.startswith("Barèmes provisoires")]
+        + (["Marge très élevée : vérifiez que les annonces françaises comparées sont bien la même version."]
+           if suspecte else []),
     }
+
+
+def ecartee_vers_dict(ec: Ecartee, libelle: str) -> dict:
+    return {**annonce_vers_dict(ec.annonce), "recherche": libelle, "raison": ec.raison, "marge_ht": None}
 
 
 def exporter(

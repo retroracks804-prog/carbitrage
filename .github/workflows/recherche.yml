@@ -1,0 +1,57 @@
+# Recherche lancée depuis le site : collecte en direct puis résultat dans la branche « resultats ».
+name: Recherche
+run-name: Recherche ${{ inputs.id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Identifiant de la recherche (donné par le site)
+        required: true
+      criteres:
+        description: Critères en JSON
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  recherche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Vérifier l'identifiant
+        env:
+          ID: ${{ inputs.id }}
+        run: |
+          [[ "$ID" =~ ^[a-z0-9-]{8,64}$ ]] || { echo "Identifiant invalide"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Recherche
+        env:
+          ID: ${{ inputs.id }}
+          CRITERES: ${{ inputs.criteres }}
+        run: PYTHONPATH=src python -m carbitrage.recherche --criteres "$CRITERES" --sortie "/tmp/$ID.json"
+      - name: Enregistrer le résultat
+        env:
+          ID: ${{ inputs.id }}
+        run: |
+          git config user.name "carbitrage-bot"
+          git config user.email "carbitrage-bot@users.noreply.github.com"
+          git fetch origin resultats || true
+          if git rev-parse --verify -q origin/resultats >/dev/null; then
+            git switch -c resultats origin/resultats
+          else
+            git switch --orphan resultats
+            git rm -rfq . || true
+          fi
+          mkdir -p r && cp "/tmp/$ID.json" "r/$ID.json"
+          # ne garder que les 300 derniers résultats
+          ls -t r/*.json | tail -n +301 | xargs -r git rm -q
+          git add r && git commit -qm "Résultat $ID"
+          for essai in 1 2 3 4 5; do
+            git push origin resultats && break
+            git pull --rebase -q origin resultats
+          done

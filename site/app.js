@@ -1,8 +1,19 @@
-// Espace marchand Carbitrage : liste filtrable des affaires et fiche détaillée.
+// Espace marchand Carbitrage : recherche en direct (lancée sur GitHub Actions),
+// affaires du moment (collecte automatique) et fiche détaillée.
 // Les textes des annonces viennent de sites tiers : ils sont toujours insérés
 // comme texte (textContent), jamais comme HTML.
 
+const DEPOT = "retroracks804-prog/carbitrage";
+const BRANCHE_CODE = "claude/moteur-calcul-marge";
+const API = "https://api.github.com/repos/" + DEPOT;
+
 const PAYS = { DE: "Allemagne", BE: "Belgique", NL: "Pays-Bas", IT: "Italie", AT: "Autriche", ES: "Espagne", LU: "Luxembourg", FR: "France", CH: "Suisse" };
+const PAYS_ACHAT = ["DE", "BE", "NL", "IT", "AT", "ES", "LU"];
+const MARQUES = {
+  voiture: ["Abarth", "Alfa Romeo", "Audi", "BMW", "BYD", "Citroen", "Cupra", "Dacia", "DS Automobiles", "Fiat", "Ford", "Honda", "Hyundai", "Jaguar", "Jeep", "Kia", "Land Rover", "Lexus", "Maserati", "Mazda", "Mercedes-Benz", "MG", "MINI", "Mitsubishi", "Nissan", "Opel", "Peugeot", "Polestar", "Porsche", "Renault", "Seat", "Skoda", "Smart", "Suzuki", "Tesla", "Toyota", "Volkswagen", "Volvo"],
+  utilitaire: ["Citroen", "Fiat", "Ford", "Iveco", "Mercedes-Benz", "Nissan", "Opel", "Peugeot", "Renault", "Toyota", "Volkswagen"],
+  moto: ["Aprilia", "BMW", "Ducati", "Harley-Davidson", "Honda", "Kawasaki", "KTM", "Piaggio", "Royal Enfield", "Suzuki", "Triumph", "Vespa", "Yamaha"],
+};
 const REGIMES = {
   recuperable: ["TVA récupérable", "Achat intracommunautaire entre pros, en HT. TVA à 20 % sur le prix total à la revente."],
   marge: ["TVA sur marge", "Pas de TVA récupérable à l’achat (particulier ou pro sous régime de la marge). TVA due sur la seule marge à la revente."],
@@ -10,13 +21,11 @@ const REGIMES = {
   import: ["Import hors UE", "Droits de douane et TVA à l’import, TVA à 20 % sur le prix total à la revente."],
 };
 
-let donnees = { affaires: [], recherches: [] };
-let tri = "marge";
-
 const $ = (id) => document.getElementById(id);
 const eur = (n, dec = 0) => n == null ? "–" : n.toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + " €";
 const entier = (v) => { const x = parseInt(String(v).replace(/\D/g, ""), 10); return Number.isNaN(x) ? null : x; };
 const moisAn = (iso) => iso.slice(5, 7) + "/" + iso.slice(0, 4);
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function el(tag, attrs = {}, ...enfants) {
   const n = document.createElement(tag);
@@ -24,6 +33,7 @@ function el(tag, attrs = {}, ...enfants) {
     if (v == null || v === false) continue;
     if (k === "class") n.className = v;
     else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v === true ? "" : v);
   }
   for (const e of enfants.flat()) if (e != null) n.append(e instanceof Node ? e : document.createTextNode(String(e)));
@@ -31,48 +41,196 @@ function el(tag, attrs = {}, ...enfants) {
 }
 
 function nomCourt(a) {
-  // « Volvo XC60 B4 Core » : marque + version nettoyée des listes d'options.
   let v = (a.version || "").split(/[,*/|+]/)[0].trim();
   if (v.toLowerCase().startsWith(a.modele.toLowerCase())) v = v.slice(a.modele.length).trim();
   v = v.split(/\s+/).slice(0, 6).join(" ");
   return [a.marque.replace("Mercedes-Benz", "Mercedes"), a.modele, v].filter(Boolean).join(" ");
 }
 
-function filtres() {
+// ---------- Cartes d'annonces ----------
+
+function photo(a) {
+  return a.photo
+    ? el("img", { src: a.photo, alt: "", loading: "lazy", referrerpolicy: "no-referrer",
+      onerror: (e) => e.target.replaceWith(el("div", { class: "sans-photo", text: "Photo indisponible" })) })
+    : el("div", { class: "sans-photo", text: "Pas de photo" });
+}
+
+function carte(a) {
+  const chiffree = a.marge_ht != null;
+  const classe = !chiffree ? "neutre" : a.marge_ht > 0 ? "" : "negative";
+  return el("article", { class: "annonce carte" },
+    el("a", { class: "visuel", href: chiffree ? "#fiche=" + a.id : a.url, target: chiffree ? null : "_blank", rel: "noopener noreferrer" }, photo(a),
+      el("span", { class: "drapeau", text: a.pays })),
+    el("div", { class: "corps" },
+      el("div", { style: "display: flex; flex-direction: column; gap: 3px" },
+        el("b", { text: nomCourt(a) }),
+        el("small", { class: "muted", text: `${moisAn(a.immat)} · ${a.km.toLocaleString("fr-FR")} km${a.energie ? " · " + a.energie : ""}` })),
+      el("div", { class: "chiffres" },
+        el("div", {}, el("span", { class: "muted", text: "Prix annonce" }), el("b", { class: "num", text: eur(a.prix_annonce) })),
+        el("div", {}, el("span", { class: "muted", text: "Revente FR" }), el("b", { class: "num", text: chiffree ? eur(a.revente_ttc) : "–" }))),
+      el("div", { class: "pied" },
+        chiffree
+          ? el("div", { style: "display: flex; flex-direction: column; gap: 2px" },
+            el("span", { class: "muted", style: "font-size: 12px", text: "Marge nette HT" }),
+            el("span", { class: "marge num " + classe, text: eur(a.marge_ht) }))
+          : el("span", { class: "muted", style: "font-size: 13px", text: a.raison === "modèle non comparé" ? "Modèle non comparé" : "Revente non estimée" }),
+        el("div", { class: "badges" },
+          chiffree ? el("span", { class: "prec " + a.precision, text: a.precision }) : null,
+          a.a_verifier ? el("span", { class: "badge", text: "à vérifier" }) : null)),
+      el("div", { class: "actions" },
+        chiffree ? el("a", { href: "#fiche=" + a.id, text: "Voir la fiche" }) : null,
+        el("a", { href: a.url, target: "_blank", rel: "noopener noreferrer", text: "Annonce ↗" }))));
+}
+
+// ---------- Recherche en direct ----------
+
+let resultatCourant = null;
+let voir = "chiffrees";
+
+const cle = () => localStorage.getItem("carbitrage-cle") || "";
+const entetes = () => ({ Authorization: "Bearer " + cle(), Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
+
+function etat(texte, enfants = [], erreur = false) {
+  $("etat").hidden = !texte;
+  $("etat").className = "carte etat" + (erreur ? " erreur" : "");
+  $("etat").replaceChildren(texte ? el("p", { text: texte }) : "", ...enfants);
+}
+
+function remplirMarques() {
+  $("marques").replaceChildren(...MARQUES[$("r-type").value].map((m) => el("option", { value: m })));
+}
+
+function remplirPays() {
+  const choisis = JSON.parse(localStorage.getItem("carbitrage-pays") || '["DE","BE","NL","IT"]');
+  $("r-pays").replaceChildren(...PAYS_ACHAT.map((p) => el("label", { class: "puce" },
+    el("input", { type: "checkbox", value: p, checked: choisis.includes(p) }), PAYS[p])));
+}
+
+function historique() {
+  const h = JSON.parse(localStorage.getItem("carbitrage-historique") || "[]");
+  if (!h.length) return $("historique").replaceChildren();
+  $("historique").replaceChildren(el("p", { class: "muted", style: "font-size: 13px; margin-top: 8px", text: "Recherches récentes" }),
+    el("div", { class: "historique" }, h.slice(0, 8).map((r) =>
+      el("button", { type: "button", class: "btn", onclick: () => suivre(r.id, r.titre), text: r.titre }))));
+}
+
+async function lancer(e) {
+  e.preventDefault();
+  if (!cle()) { $("dialogue-cle").showModal(); return; }
+  const pays = [...$("r-pays").querySelectorAll("input:checked")].map((i) => i.value);
+  if (!pays.length) { etat("Choisissez au moins un pays d’achat.", [], true); return; }
+  localStorage.setItem("carbitrage-pays", JSON.stringify(pays));
+  const criteres = {
+    categorie: $("r-type").value, marque: $("r-marque").value.trim(), modele: $("r-modele").value.trim(), pays,
+    annee_min: entier($("r-annee").value), km_max: entier($("r-km").value), prix_max: entier($("r-prix").value),
+  };
+  const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  const titre = [criteres.marque, criteres.modele].filter(Boolean).join(" ") + (criteres.annee_min ? " · " + criteres.annee_min + "+" : "");
+  $("lancer").disabled = true;
+  try {
+    const r = await fetch(`${API}/actions/workflows/recherche.yml/dispatches`, {
+      method: "POST", headers: entetes(),
+      body: JSON.stringify({ ref: BRANCHE_CODE, inputs: { id, criteres: JSON.stringify(criteres) } }),
+    });
+    if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error("La clé d’accès est refusée par GitHub : vérifiez-la (bouton « Clé d’accès » en haut).");
+    if (!r.ok) throw new Error("GitHub n’a pas accepté la recherche (" + r.status + ").");
+  } catch (err) {
+    $("lancer").disabled = false;
+    etat(err.message, [], true);
+    return;
+  }
+  const h = JSON.parse(localStorage.getItem("carbitrage-historique") || "[]");
+  localStorage.setItem("carbitrage-historique", JSON.stringify([{ id, titre }, ...h].slice(0, 20)));
+  await suivre(id, titre);
+  $("lancer").disabled = false;
+}
+
+async function suivre(id, titre) {
+  location.hash = "";
+  $("accueil-recherche").hidden = true;
+  $("entete-resultats").hidden = true;
+  $("cartes").replaceChildren();
+  const debut = Date.now();
+  for (let tour = 0; tour < 120; tour++) {
+    const s = Math.round((Date.now() - debut) / 1000);
+    etat(`Recherche « ${titre} » en cours sur GitHub… ${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`, [el("div", { class: "barre-progres" })]);
+    const r = await fetch(`${API}/contents/r/${id}.json?ref=resultats`, { headers: { ...entetes(), Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+    if (r.ok) {
+      const resultat = await r.json();
+      if (resultat.erreur) { etat(resultat.erreur, [], true); return; }
+      etat("");
+      afficherResultat(resultat, titre);
+      return;
+    }
+    if (tour % 4 === 3) {  // la recherche a-t-elle échoué ?
+      const runs = await fetch(`${API}/actions/workflows/recherche.yml/runs?per_page=20`, { headers: entetes(), cache: "no-store" }).then((x) => x.ok ? x.json() : null).catch(() => null);
+      const run = runs && runs.workflow_runs.find((w) => w.display_title === "Recherche " + id);
+      if (run && run.status === "completed" && run.conclusion !== "success") {
+        etat("La recherche a échoué sur GitHub.", [el("a", { href: run.html_url, target: "_blank", rel: "noopener", text: "Voir le détail ↗" })], true);
+        return;
+      }
+    }
+    await attendre(5000);
+  }
+  etat("La recherche prend plus de 10 minutes. Réessayez plus tard depuis « Recherches récentes ».", [], true);
+}
+
+function afficherResultat(resultat, titre) {
+  resultatCourant = resultat;
+  $("entete-resultats").hidden = false;
+  $("titre-resultats").textContent = titre;
+  const positives = resultat.resultats.filter((a) => a.marge_ht > 0).length;
+  $("resume-resultats").textContent = `${resultat.collectees} annonces trouvées · ${resultat.chiffrees} chiffrées · ${positives} avec une marge positive`;
+  dessinerResultats();
+}
+
+function dessinerResultats() {
+  if (!resultatCourant) return;
+  const liste = resultatCourant.resultats.filter((a) => voir === "toutes" || a.marge_ht != null);
+  $("cartes").replaceChildren(...(liste.length ? liste.map(carte) : [el("p", { class: "vide carte", text: "Aucune annonce chiffrée : affichez « Toutes »." })]));
+}
+
+// ---------- Affaires du moment ----------
+
+let moment = { affaires: [], recherches: [] };
+
+function filtresMoment() {
   return {
     type: $("f-type").value, marque: $("f-marque").value, modele: $("f-modele").value.trim().toLowerCase(),
-    pays: $("f-pays").value,
-    annee: entier($("f-annee").value), km: entier($("f-km").value),
-    achat: entier($("f-achat").value), marge: entier($("f-marge").value),
-    prec: $("f-prec").value,
+    pays: $("f-pays").value, achat: entier($("f-achat").value), marge: entier($("f-marge").value), fiables: $("f-fiables").checked,
   };
 }
 
-function afficherListe() {
-  const f = filtres();
-  const rows = donnees.affaires.filter((a) =>
+function afficherMoment() {
+  const f = filtresMoment();
+  const rows = moment.affaires.filter((a) =>
     (!f.type || a.categorie === f.type) && (!f.marque || a.marque === f.marque)
     && (!f.modele || (a.modele + " " + a.version).toLowerCase().includes(f.modele)) && (!f.pays || a.pays === f.pays)
-    && (f.annee == null || +a.immat.slice(0, 4) >= f.annee) && (f.km == null || a.km <= f.km)
-    && (f.achat == null || a.achat_ht <= f.achat) && (f.marge == null || a.marge_ht >= f.marge)
-    && (!f.prec || a.precision === f.prec));
-  rows.sort((x, y) => tri === "marge" ? y.marge_ht - x.marge_ht : tri === "achat" ? x.achat_ht - y.achat_ht : y.immat.localeCompare(x.immat));
-
-  const TYPES = { voiture: "Voitures", utilitaire: "Utilitaires", moto: "Motos" };
-  $("titre").textContent = [f.marque, f.modele && $("f-modele").value.trim()].filter(Boolean).join(" ") || TYPES[f.type] || "Toutes les affaires";
-  const total = donnees.recherches.reduce((s, r) => s + r.collectees, 0);
+    && (f.achat == null || a.achat_ht <= f.achat) && (f.marge == null || a.marge_ht >= f.marge) && (!f.fiables || !a.a_verifier));
+  const total = moment.recherches.reduce((s, r) => s + r.collectees, 0);
   $("resume").textContent = `${rows.length} affaire${rows.length > 1 ? "s" : ""} · ${total.toLocaleString("fr-FR")} annonces analysées`;
   $("vide").hidden = rows.length > 0;
-  $("lignes").replaceChildren(...rows.map((a) => el("tr", {},
-    el("th", { scope: "row", class: "veh" },
-      el("a", { href: "#fiche=" + a.id }, el("b", { text: nomCourt(a) }),
-        el("small", { text: `${moisAn(a.immat)} · ${a.km.toLocaleString("fr-FR")} km · ${a.comparables} comparables` }))),
-    el("td", { title: PAYS[a.pays] || a.pays, text: a.pays }),
-    el("td", { class: "d num", text: eur(a.achat_ht) }),
-    el("td", { class: "d num", text: eur(a.revente_ttc) }),
-    el("td", {}, el("span", { class: "prec " + a.precision, text: a.precision === "fine" ? "Fine" : "Moyenne" })),
-    el("td", { class: "d" }, el("span", { class: "marge num", text: eur(a.marge_ht) })))));
+  $("cartes-moment").replaceChildren(...rows.slice(0, 120).map(carte));
 }
+
+async function chargerMoment() {
+  try {
+    const r = await fetch("data/affaires.json", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    moment = await r.json();
+  } catch (e) {
+    $("resume").textContent = "Les affaires du moment ne sont pas encore disponibles.";
+    return;
+  }
+  for (const m of [...new Set(moment.affaires.map((a) => a.marque))].sort((x, y) => x.localeCompare(y))) $("f-marque").append(el("option", { value: m, text: m }));
+  for (const p of [...new Set(moment.affaires.map((a) => a.pays))].sort()) $("f-pays").append(el("option", { value: p, text: PAYS[p] || p }));
+  const d = new Date(moment.mis_a_jour);
+  $("maj").textContent = "Collecte automatique du " + d.toLocaleDateString("fr-FR") + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ".";
+  afficherMoment();
+}
+
+// ---------- Fiche ----------
 
 function ligneF(libelle, ht, ttc, detail) {
   return el("tr", {}, el("th", { scope: "row" }, libelle, detail ? el("span", { class: "ttc", text: " · " + detail }) : null),
@@ -87,22 +245,20 @@ function tableF(titre, lignes, total, totalLibelle, couleur) {
         el("th", { scope: "col", class: "d", style: "width: 20%", text: "HT" }), el("th", { scope: "col", class: "d ttc", style: "width: 20%", text: "TTC" }))),
       el("tbody", {}, lignes),
       el("tfoot", {}, el("tr", {}, el("th", { scope: "row", text: totalLibelle }),
-        el("td", { class: "d num", style: couleur ? "color: var(--marge)" : null, text: eur(total, 2) }), el("td", {})))));
+        el("td", { class: "d num", style: couleur ? `color: ${total > 0 ? "var(--marge)" : "var(--negatif)"}` : null, text: eur(total, 2) }), el("td", {})))));
 }
 
-function afficherFiche(a) {
+function afficherFiche(a, retour) {
   const pays = PAYS[a.pays] || a.pays;
-  const ue = a.regime !== "import";
   const regime = REGIMES[a.regime] || [a.regime, ""];
   const pct = a.revente_ht ? Math.round((a.marge_ht / a.revente_ht) * 100) : null;
   const caract = [moisAn(a.immat), a.km.toLocaleString("fr-FR") + " km", a.energie, a.boite, a.kw ? a.kw + " kW" : null].filter(Boolean).join(" · ");
-  const achatDetail = a.regime === "recuperable" && a.achat_ttc !== a.achat_ht ? "TVA du pays retirée" : a.regime === "marge" ? "pas de TVA récupérable" : null;
-
+  const achatDetail = a.regime === "recuperable" ? "TVA du pays retirée" : a.regime === "marge" ? "pas de TVA récupérable" : null;
   const cout = tableF("Coût de revient", [
-    ligneF("Achat", a.achat_ht, a.regime === "recuperable" ? null : a.achat_ttc, achatDetail),
+    ligneF("Achat", a.achat_ht, a.regime === "recuperable" ? a.prix_annonce : null, achatDetail),
     ligneF(`Transport ${pays} → France`, a.transport_ht, a.transport_ht * 1.2),
     ligneF("Documents", a.documents_ht, a.documents_ht * 1.2),
-    ligneF("Douane", a.douane, null, ue ? "achat UE" : null),
+    ligneF("Douane", a.douane, null, a.regime !== "import" ? "achat UE" : null),
   ], a.cout_revient_ht, "Total");
   const revente = tableF("Revente en France", [
     ligneF("Prix de revente estimé", a.revente_ht, a.revente_ttc),
@@ -110,25 +266,26 @@ function afficherFiche(a) {
     ligneF("Coût de revient", "− " + eur(a.cout_revient_ht, 2), null),
   ], a.marge_ht, "Marge nette", true);
 
-  const vue = $("vue-fiche");
-  vue.replaceChildren(el("div", { class: "fiche" },
-    el("a", { href: "#", class: "muted", style: "font-size: 14px; text-decoration: none", text: "← Toutes les affaires" }),
+  $("vue-fiche").replaceChildren(el("div", { class: "fiche" },
+    el("a", { href: retour, class: "muted", style: "font-size: 14px; text-decoration: none", text: "← Retour aux résultats" }),
     el("div", { class: "fiche-haut" },
-      el("div", { style: "display: flex; flex-direction: column; gap: 10px; min-width: 0" },
-        el("span", { class: "muted", style: "font-size: 13px", text: `${pays} · ${a.vendeur_pro ? "vendeur professionnel" : "particulier"} · ${a.source === "autoscout24" ? "AutoScout24" : a.source}` }),
+      el("div", { class: "fiche-photo" }, photo(a)),
+      el("div", { style: "flex: 1 1 360px; display: flex; flex-direction: column; gap: 10px; min-width: 0" },
+        el("span", { class: "muted", style: "font-size: 13px", text: `${pays} · ${a.vendeur_pro ? "vendeur professionnel" : "particulier"} · AutoScout24` }),
         el("h1", { class: "display", text: nomCourt(a) }),
-        el("span", { style: "font-size: 16px; color: var(--ink-2)", text: caract })),
-      el("div", { class: "fiche-marge" },
-        el("span", { class: "muted", style: "font-size: 13px", text: "Marge nette estimée" }),
-        el("span", { class: "marge num", text: eur(a.marge_ht) + " HT" }),
-        pct != null ? el("span", { class: "muted", style: "font-size: 13px", text: `${pct} % du prix de revente HT` }) : null)),
+        el("span", { style: "font-size: 16px; color: var(--ink-2)", text: caract }),
+        el("div", { class: "fiche-marge" },
+          el("span", { class: "muted", style: "font-size: 13px", text: "Marge nette estimée" }),
+          el("span", { class: "marge num" + (a.marge_ht > 0 ? "" : " negative"), text: eur(a.marge_ht) + " HT" }),
+          pct != null ? el("span", { class: "muted", style: "font-size: 13px", text: `${pct} % du prix de revente HT` }) : null))),
     el("div", { class: "fiche-corps" },
       el("section", { class: "carte fiche-calcul" }, cout, revente),
       el("aside", { class: "fiche-cote" },
+        el("a", { class: "btn noir", href: a.url, target: "_blank", rel: "noopener noreferrer", text: "Voir l’annonce d’origine ↗" }),
         el("div", { class: "carte bloc" }, el("span", { class: "titre", text: "Régime de TVA" }),
           el("span", { class: "display", style: "font-size: 22px", text: regime[0] }), el("p", { text: regime[1] })),
         el("div", { class: "carte bloc" }, el("span", { class: "titre", text: `Revente estimée · précision ${a.precision}` }),
-          el("p", { text: `Médiane de ${a.comparables} annonces françaises comparables (${a.precision === "fine" ? "puissance ±10 %, même boîte, même finition" : "puissance ±20 %, même boîte"}, année ±1, kilométrage proche). Fourchette : ${eur(a.revente_bas)} à ${eur(a.revente_haut)} TTC.` })),
+          el("p", { text: `Médiane de ${a.comparables} annonces françaises du même modèle (${a.precision === "fine" ? "puissance ±10 %, même boîte, même finition" : a.precision === "moyenne" ? "puissance ±20 %, même boîte" : "même énergie, sans distinction de version"}, année ±1, kilométrage proche). Fourchette : ${eur(a.revente_bas)} à ${eur(a.revente_haut)} TTC.` })),
         el("div", { class: "carte bloc", style: "gap: 14px" }, el("span", { class: "titre", text: "Refacturé au client · hors TVA" }),
           el("div", { class: "ligne" }, el("span", { class: "muted", text: "Carte grise" }), el("span", { class: "num", text: eur(a.carte_grise, 2) })),
           el("div", { class: "ligne" }, el("span", { class: "muted", text: "Malus" }), el("span", { class: "num", text: eur(a.malus, 2) })),
@@ -136,43 +293,48 @@ function afficherFiche(a) {
         a.alertes.length ? el("div", { class: "carte bloc", style: "background: #FDF6EC; border-color: #F3E3C9" },
           el("span", { class: "titre", style: "color: #8A4A07", text: "À vérifier" }),
           el("ul", { class: "alertes" }, a.alertes.map((t) => el("li", { text: t })))) : null,
-        el("a", { class: "btn noir", href: a.url, target: "_blank", rel: "noopener noreferrer", text: "Voir l’annonce d’origine ↗" }),
-        donnees.baremes_provisoires ? el("p", { class: "note", style: "text-align: center", text: "Montants indicatifs : barèmes en cours de validation." }) : null))));
+        el("p", { class: "note", style: "text-align: center", text: "Montants indicatifs : barèmes en cours de validation." })))));
 }
+
+// ---------- Navigation ----------
+
+let derniereVue = "#";
 
 function route() {
-  const m = location.hash.match(/^#fiche=([a-f0-9]+)$/);
-  const a = m && donnees.affaires.find((x) => x.id === m[1]);
-  $("vue-liste").hidden = !!a;
+  const h = location.hash;
+  const m = h.match(/^#fiche=([a-f0-9]+)$/);
+  const tous = [...(resultatCourant ? resultatCourant.resultats : []), ...moment.affaires];
+  const a = m && tous.find((x) => x.id === m[1] && x.marge_ht != null);
+  const vueMoment = !a && h === "#moment";
+  if (!m) derniereVue = h || "#";
   $("vue-fiche").hidden = !a;
-  if (a) { afficherFiche(a); window.scrollTo(0, 0); }
+  $("vue-recherche").hidden = !!a || vueMoment;
+  $("vue-moment").hidden = !vueMoment;
+  $("onglet-recherche").className = !vueMoment ? "actif" : "";
+  $("onglet-moment").className = vueMoment ? "actif" : "";
+  if (a) { afficherFiche(a, derniereVue); window.scrollTo(0, 0); }
 }
 
-async function demarrer() {
-  try {
-    const r = await fetch("data/affaires.json", { cache: "no-store" });
-    if (!r.ok) throw new Error(r.status);
-    donnees = await r.json();
-  } catch (e) {
-    $("resume").textContent = "Les données ne sont pas encore disponibles : la première collecte n’a pas eu lieu.";
-    return;
-  }
-  for (const m of [...new Set(donnees.affaires.map((a) => a.marque))].sort((x, y) => x.localeCompare(y))) $("f-marque").append(el("option", { value: m, text: m }));
-  for (const p of [...new Set(donnees.affaires.map((a) => a.pays))].sort()) $("f-pays").append(el("option", { value: p, text: PAYS[p] || p }));
-  const d = new Date(donnees.mis_a_jour);
-  $("maj").textContent = "Mis à jour le " + d.toLocaleDateString("fr-FR") + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  $("avert").textContent = "Annonces collectées sur AutoScout24 · carte grise et malus refacturés au client"
-    + (donnees.baremes_provisoires ? " · montants indicatifs, barèmes en cours de validation." : ".");
-  $("filtres").addEventListener("input", afficherListe);
-  $("filtres").addEventListener("reset", () => setTimeout(afficherListe));
+function demarrer() {
+  remplirMarques();
+  remplirPays();
+  historique();
+  $("r-type").addEventListener("change", remplirMarques);
+  $("form-recherche").addEventListener("submit", lancer);
+  for (const b of document.querySelectorAll("[data-voir]")) b.addEventListener("click", () => {
+    voir = b.dataset.voir;
+    for (const x of document.querySelectorAll("[data-voir]")) x.setAttribute("aria-pressed", String(x === b));
+    dessinerResultats();
+  });
+  $("filtres").addEventListener("input", afficherMoment);
+  $("filtres").addEventListener("reset", () => setTimeout(afficherMoment));
   $("filtres").addEventListener("submit", (e) => e.preventDefault());
-  for (const b of document.querySelectorAll(".tri button")) b.addEventListener("click", () => {
-    tri = b.dataset.tri;
-    for (const x of document.querySelectorAll(".tri button")) x.setAttribute("aria-pressed", String(x === b));
-    afficherListe();
+  $("ouvrir-cle").addEventListener("click", () => { $("cle").value = cle(); $("dialogue-cle").showModal(); });
+  $("dialogue-cle").addEventListener("close", () => {
+    if ($("dialogue-cle").returnValue === "ok") localStorage.setItem("carbitrage-cle", $("cle").value.trim());
   });
   window.addEventListener("hashchange", route);
-  afficherListe();
+  chargerMoment().then(route);
   route();
 }
 
