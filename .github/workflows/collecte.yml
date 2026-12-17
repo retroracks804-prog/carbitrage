@@ -32,7 +32,8 @@ jobs:
           pip install pytest
           python -m pytest -q
       - name: Taux de change BCE
-        run: PYTHONPATH=src python -m carbitrage.mise_a_jour taux || echo "Taux BCE indisponibles : barème conservé"
+        run: |
+          PYTHONPATH=src python -m carbitrage.mise_a_jour taux || echo "Taux BCE indisponibles, barème conservé"
       - name: Collecte et chiffrage
         run: PYTHONPATH=src python -m carbitrage.export
       - uses: actions/upload-pages-artifact@v3
