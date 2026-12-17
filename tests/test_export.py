@@ -39,3 +39,11 @@ def test_export_json_pour_le_site(tmp_path):
     assert not any(t.startswith("Barèmes provisoires") for t in premiere["alertes"])
     # aucune donnée personnelle de vendeur
     assert not {"vendeur", "telephone", "nom_vendeur", "adresse"} & set(premiere)
+
+
+def test_raisons_a_verifier():
+    refs = [annonce(id_source=f"fr{i}", pays="FR", prix=D(p)) for i, p in enumerate((24000, 25000, 26000))]
+    affaires, _ = classer([annonce(id_source="a")], refs, P, JOUR, taxes_refacturees=True)
+    from carbitrage.export import affaire_vers_dict
+    d = affaire_vers_dict(affaires[0], "")
+    assert d["a_verifier"] and any("3 annonces" in t for t in d["a_verifier_pourquoi"])

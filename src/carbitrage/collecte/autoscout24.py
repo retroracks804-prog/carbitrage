@@ -56,7 +56,8 @@ class Criteres:
 
 def url_recherche(pays: str, c: Criteres, page: int = 1) -> str:
     chemin = "/".join(x for x in (CHEMINS[c.categorie], c.marque, c.modele) if x)
-    params: dict[str, Any] = {"cy": CODE_PAYS[pays], "sort": "standard", "desc": "0", "page": page}
+    params: dict[str, Any] = {"cy": CODE_PAYS[pays], "sort": "standard", "desc": "0", "page": page,
+                              "damaged_listing": "exclude"}
     if c.categorie == "voiture":
         params["atype"] = "C"
     if c.id_marque:
@@ -166,8 +167,25 @@ def analyser_page(html: str, pays: str, categorie: str = "voiture") -> list[Anno
     return [a for a in (_annonce(b, pays, categorie) for b in listings) if a is not None]
 
 
+# Mots qui signalent un véhicule accidenté, en panne ou vendu pour pièces (de, fr, nl, it, es, en).
+ETAT_DOUTEUX = re.compile(
+    r"unfall|defekt|motorschaden|getriebeschaden|hagel|bastler|ohne tüv|export|"
+    r"accident|sinistr|endommag|pour pi[eè]ces|panne|moteur hs|"
+    r"schade|motorprobleem|incidentat|guast|danneggiat|per ricambi|"
+    r"averiad|siniestr|para piezas|damaged|spares|non roulant",
+    re.I,
+)
+
+
+def etat_douteux(a: Annonce) -> bool:
+    return bool(ETAT_DOUTEUX.search(a.version or ""))
+
+
 def respecte(a: Annonce, c: Criteres) -> bool:
-    """L'annonce respecte-t-elle les critères de prix, de kilométrage et d'année ?"""
+    """L'annonce respecte-t-elle les critères de prix, de kilométrage et d'année,
+    et n'annonce-t-elle pas un véhicule accidenté ou en panne ?"""
+    if etat_douteux(a):
+        return False
     if c.prix_max is not None and a.prix > c.prix_max:
         return False
     if c.prix_min is not None and a.prix < c.prix_min:

@@ -154,3 +154,10 @@ def test_url_par_type_et_identifiants():
     assert "atype" not in u
     assert "/lst-moto?" in url_recherche("DE", Criteres(categorie="moto"))
     assert "atype=C" in url_recherche("DE", Criteres(marque="audi", modele="q5"))
+
+
+def test_vehicules_accidentes_ecartes():
+    c = autoscout24.Criteres()
+    assert not autoscout24.respecte(annonce(version="Golf 1.5 TSI Motorschaden"), c)
+    assert not autoscout24.respecte(annonce(version="Clio V incidentata"), c)
+    assert autoscout24.respecte(annonce(version="Golf 1.5 TSI Life"), c)

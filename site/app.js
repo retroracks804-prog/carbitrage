@@ -77,7 +77,8 @@ function carte(a) {
           : el("span", { class: "muted", style: "font-size: 13px", text: a.raison === "modèle non comparé" ? "Modèle non comparé" : "Revente non estimée" }),
         el("div", { class: "badges" },
           chiffree ? el("span", { class: "prec " + a.precision, text: a.precision }) : null,
-          a.a_verifier ? el("span", { class: "badge", text: "à vérifier" }) : null)),
+          a.a_verifier ? el("span", { class: "badge", title: (a.a_verifier_pourquoi || []).join(" "), text: "à vérifier" })
+            : chiffree ? el("span", { class: "badge fiable", text: "fiable" }) : null)),
       el("div", { class: "actions" },
         chiffree ? el("a", { href: "#fiche=" + a.id, text: "Voir la fiche" }) : null,
         el("a", { href: a.url, target: "_blank", rel: "noopener noreferrer", text: "Annonce ↗" }))));
@@ -293,9 +294,12 @@ function afficherFiche(a, retour) {
           el("div", { class: "ligne" }, el("span", { class: "muted", text: "Carte grise" }), el("span", { class: "num", text: eur(a.carte_grise, 2) })),
           el("div", { class: "ligne" }, el("span", { class: "muted", text: "Malus" }), el("span", { class: "num", text: eur(a.malus, 2) })),
           el("div", { class: "ligne total" }, el("span", { text: "Prix total client" }), el("span", { class: "num", text: eur(a.prix_client_ttc, 2) + " TTC" }))),
-        a.alertes.length ? el("div", { class: "carte bloc", style: "background: #FDF6EC; border-color: #F3E3C9" },
-          el("span", { class: "titre", style: "color: #8A4A07", text: "À vérifier" }),
-          el("ul", { class: "alertes" }, a.alertes.map((t) => el("li", { text: t })))) : null,
+        (a.a_verifier_pourquoi || []).length ? el("div", { class: "carte bloc", style: "background: #FDF6EC; border-color: #F3E3C9" },
+          el("span", { class: "titre", style: "color: #8A4A07", text: "Pourquoi « à vérifier »" }),
+          el("ul", { class: "alertes" }, a.a_verifier_pourquoi.map((t) => el("li", { text: t })))) : null,
+        a.alertes.length ? el("div", { class: "carte bloc" },
+          el("span", { class: "titre", text: "À savoir" }),
+          el("ul", { class: "alertes", style: "color: var(--ink-2)" }, a.alertes.map((t) => el("li", { text: t })))) : null,
         el("p", { class: "note", style: "text-align: center", text: "Montants indicatifs : barèmes en cours de validation." })))));
 }
 

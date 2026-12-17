@@ -24,6 +24,7 @@ def _n(x: Decimal | None) -> float | None:
 
 # Au-delà, l'écart de prix est plus souvent une erreur de comparaison qu'une affaire.
 MARGE_SUSPECTE = Decimal("0.30")
+COMPARABLES_MIN = 5
 
 
 def annonce_vers_dict(a: Annonce) -> dict:
@@ -51,7 +52,15 @@ def annonce_vers_dict(a: Annonce) -> dict:
 
 def affaire_vers_dict(af: Affaire, libelle: str) -> dict:
     a, e, f = af.annonce, af.estimation, af.fiche
-    suspecte = f.revente_ht > 0 and f.marge_nette_ht > f.revente_ht * MARGE_SUSPECTE
+    pourquoi = []
+    if f.revente_ht > 0 and f.marge_nette_ht > f.revente_ht * MARGE_SUSPECTE:
+        pourquoi.append("Marge supérieure à 30 % de la revente : vérifiez l'état du véhicule et que "
+                        "les annonces françaises comparées sont bien la même version.")
+    if e.nb_comparables < COMPARABLES_MIN:
+        pourquoi.append(f"Revente estimée sur seulement {e.nb_comparables} annonces françaises.")
+    if e.precision == "large":
+        pourquoi.append("Comparaison approximative : pas assez d'annonces françaises de même puissance "
+                        "et même boîte, toutes versions du modèle mélangées.")
     return {
         **annonce_vers_dict(a),
         "recherche": libelle,
@@ -73,10 +82,9 @@ def affaire_vers_dict(af: Affaire, libelle: str) -> dict:
         "comparables": e.nb_comparables,
         "revente_bas": _n(e.bas),
         "revente_haut": _n(e.haut),
-        "a_verifier": bool(suspecte or e.nb_comparables < 4 or e.precision == "large"),
-        "alertes": [x for x in f.alertes if not x.startswith("Barèmes provisoires")]
-        + (["Marge très élevée : vérifiez que les annonces françaises comparées sont bien la même version."]
-           if suspecte else []),
+        "a_verifier": bool(pourquoi),
+        "a_verifier_pourquoi": pourquoi,
+        "alertes": [x for x in f.alertes if not x.startswith("Barèmes provisoires")],
     }
 
 
