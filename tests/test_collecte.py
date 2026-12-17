@@ -145,3 +145,12 @@ def test_criteres_reverifies_apres_le_site():
     assert not respecte(annonce(date_premiere_immat=date(2018, 4, 1)), c)
     assert not respecte(annonce(prix=D("31000")), c)
     assert not respecte(annonce(kilometrage=120000), c)
+
+
+def test_url_par_type_et_identifiants():
+    from carbitrage.collecte.autoscout24 import Criteres, url_recherche
+    u = url_recherche("FR", Criteres(categorie="utilitaire", id_marque=54, id_modele=16612, annee_min=2019))
+    assert u.startswith("https://www.autoscout24.fr/lst-transporter?") and "mmmv=54%7C16612%7C%7C" in u
+    assert "atype" not in u
+    assert "/lst-moto?" in url_recherche("DE", Criteres(categorie="moto"))
+    assert "atype=C" in url_recherche("DE", Criteres(marque="audi", modele="q5"))

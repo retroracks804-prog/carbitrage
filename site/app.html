@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Carbitrage – mes affaires</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="app">
+<header class="barre">
+<div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 40px">
+<a class="logo" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l6-7 4 4 8-9" stroke="#0A0A0A" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Carbitrage</span></a>
+<nav><a class="actif" href="app.html">Affaires</a></nav>
+</div>
+<span class="muted" style="font-size: 13px" id="maj"></span>
+</div>
+</header>
+
+<div id="vue-liste" class="page">
+<form class="filtres" id="filtres">
+<h2>Recherche</h2>
+<div class="champ"><label for="f-type">Type de véhicule</label><select id="f-type"><option value="">Tous</option><option value="voiture">Voitures</option><option value="utilitaire">Utilitaires</option><option value="moto">Motos</option></select></div>
+<div class="champ"><label for="f-marque">Marque</label><select id="f-marque"><option value="">Toutes les marques</option></select></div>
+<div class="champ"><label for="f-modele">Modèle</label><input id="f-modele" placeholder="ex. X3, Transit, MT-07"></div>
+<div class="champ"><label for="f-pays">Pays d’achat</label><select id="f-pays"><option value="">Tous les pays</option></select></div>
+<div class="deux">
+<div class="champ"><label for="f-annee">Année min.</label><input id="f-annee" inputmode="numeric" placeholder="aucune"></div>
+<div class="champ"><label for="f-km">Km max.</label><input id="f-km" inputmode="numeric" placeholder="aucun"></div>
+</div>
+<div class="deux">
+<div class="champ"><label for="f-achat">Achat max. HT</label><input id="f-achat" inputmode="numeric" placeholder="aucun"></div>
+<div class="champ"><label for="f-marge">Marge min. HT</label><input id="f-marge" inputmode="numeric" placeholder="0"></div>
+</div>
+<div class="champ"><label for="f-prec">Précision de la revente</label><select id="f-prec"><option value="">Fine ou moyenne</option><option value="fine">Fine uniquement</option></select></div>
+<button class="btn" type="reset">Effacer les filtres</button>
+<p class="note">Les annonces sont collectées et chiffrées automatiquement toutes les heures.</p>
+</form>
+
+<main class="liste">
+<div class="entete">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 class="display" id="titre">Affaires</h1>
+<p class="muted" style="font-size: 14px" id="resume">Chargement…</p>
+</div>
+<div class="tri" role="group" aria-label="Trier par">
+<button type="button" data-tri="marge" aria-pressed="true">Marge</button>
+<button type="button" data-tri="achat" aria-pressed="false">Prix d’achat</button>
+<button type="button" data-tri="recent" aria-pressed="false">Plus récents</button>
+</div>
+</div>
+<div class="carte tableau">
+<table class="t">
+<thead><tr>
+<th scope="col" style="width: 36%">Véhicule</th>
+<th scope="col" style="width: 8%">Pays</th>
+<th scope="col" class="d" style="width: 15%">Achat HT</th>
+<th scope="col" class="d" style="width: 15%">Revente TTC</th>
+<th scope="col" style="width: 10%">Précision</th>
+<th scope="col" class="d" style="width: 16%">Marge nette HT</th>
+</tr></thead>
+<tbody id="lignes"></tbody>
+</table>
+<p class="vide" id="vide" hidden>Aucune affaire ne correspond à ces critères.</p>
+</div>
+<p class="note" id="avert"></p>
+</main>
+</div>
+
+<div id="vue-fiche" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>

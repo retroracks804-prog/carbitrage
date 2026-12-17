@@ -32,3 +32,6 @@ class Annonce:
     tva_deductible: bool | None = None  # le vendeur pro facture la TVA : None si inconnu
     prix_affiche_ht: bool = False
     electrique: bool = False
+    categorie: str = "voiture"  # "voiture", "utilitaire" ou "moto"
+    id_marque: int | None = None  # identifiants du site source, pour retrouver le même modèle ailleurs
+    id_modele: int | None = None

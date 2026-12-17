@@ -1,0 +1,15 @@
+{
+  "_commentaire": "Balayages lancés à chaque collecte : toutes marques confondues, par type de véhicule et tranche de prix. Pour chaque modèle trouvé assez souvent, les annonces françaises du même modèle servent à estimer la revente.",
+  "pays_achat": ["DE", "BE", "NL", "IT"],
+  "annee_min": 2018,
+  "precision_min": "moyenne",
+  "pages_france": 3,
+  "balayages": [
+    {"libelle": "Voitures", "categorie": "voiture", "pages": 3, "modeles_max": 40,
+     "tranches_prix": [[5000, 15000], [15000, 30000], [30000, 60000], [60000, 200000]]},
+    {"libelle": "Utilitaires", "categorie": "utilitaire", "pages": 3, "modeles_max": 10,
+     "tranches_prix": [[5000, 20000], [20000, 60000]]},
+    {"libelle": "Motos", "categorie": "moto", "pages": 3, "modeles_max": 10,
+     "tranches_prix": [[3000, 10000], [10000, 40000]]}
+  ]
+}

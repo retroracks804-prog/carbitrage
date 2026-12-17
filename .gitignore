@@ -6,3 +6,4 @@ __pycache__/
 .env
 parametres/auto/*.json
 parametres/a_valider/*.json
+site/data/*.json

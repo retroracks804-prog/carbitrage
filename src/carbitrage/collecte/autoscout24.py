@@ -36,6 +36,7 @@ DOMAINES = {
 PREFIXE_LANGUE = {"BE": "fr/", "LU": "fr/"}  # sites multilingues : la langue fait partie du chemin
 CODE_PAYS = {"DE": "D", "BE": "B", "IT": "I", "NL": "NL", "AT": "A", "ES": "E", "LU": "L", "FR": "F"}
 
+CHEMINS = {"voiture": "lst", "utilitaire": "lst-transporter", "moto": "lst-moto"}
 PRIX_MINIMUM = 500  # en dessous : annonce d'appel ou épave, ignorée
 ELECTRIQUE = re.compile(r"elektr|électr|electr", re.I)
 
@@ -48,11 +49,18 @@ class Criteres:
     prix_min: int | None = None
     km_max: int | None = None
     annee_min: int | None = None
+    categorie: str = "voiture"  # voiture, utilitaire ou moto
+    id_marque: int | None = None  # à la place de marque/modele : identifiants AutoScout24
+    id_modele: int | None = None
 
 
 def url_recherche(pays: str, c: Criteres, page: int = 1) -> str:
-    chemin = "/".join(x for x in ("lst", c.marque, c.modele) if x)
-    params = {"atype": "C", "cy": CODE_PAYS[pays], "sort": "standard", "desc": "0", "page": page}
+    chemin = "/".join(x for x in (CHEMINS[c.categorie], c.marque, c.modele) if x)
+    params: dict[str, Any] = {"cy": CODE_PAYS[pays], "sort": "standard", "desc": "0", "page": page}
+    if c.categorie == "voiture":
+        params["atype"] = "C"
+    if c.id_marque:
+        params["mmmv"] = f"{c.id_marque}|{c.id_modele or ''}||"
     if c.prix_min:
         params["pricefrom"] = c.prix_min
     if c.prix_max:
@@ -97,7 +105,12 @@ def _detail(brut: dict, icone: str, nom: str) -> str:
     return ""
 
 
-def _annonce(brut: dict, pays: str) -> Annonce | None:
+def _id_marque(brut: dict) -> int | None:
+    m = re.search(r"make_id:(\d+)", str(_premier(brut, "tracking.modelTaxonomy") or ""))
+    return int(m.group(1)) if m else None
+
+
+def _annonce(brut: dict, pays: str, categorie: str = "voiture") -> Annonce | None:
     prix = _entier(_premier(brut, "price.priceRaw", "tracking.price", "price.priceFormatted"))
     km = _entier(_premier(brut, "tracking.mileage", "vehicle.mileageInKm", "vehicle.mileage"))
     immat = _date_immat(_premier(brut, "tracking.firstRegistration", "vehicle.firstRegistration"))
@@ -130,16 +143,19 @@ def _annonce(brut: dict, pays: str) -> Annonce | None:
         co2_g_km=int(co2.group(1)) if co2 else None,
         tva_deductible=bool(_premier(brut, "price.vatLabel")) if pro else None,
         electrique=bool(energie and ELECTRIQUE.search(str(energie))),
+        categorie=categorie,
+        id_marque=_id_marque(brut),
+        id_modele=_entier(_premier(brut, "vehicle.modelId")),
     )
 
 
-def analyser_page(html: str, pays: str) -> list[Annonce]:
+def analyser_page(html: str, pays: str, categorie: str = "voiture") -> list[Annonce]:
     m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
     if not m:
         raise ValueError("Page AutoScout24 sans données __NEXT_DATA__ : structure du site changée ?")
     donnees = json.loads(m.group(1))
     listings = _premier(donnees, "props.pageProps.listings") or []
-    return [a for a in (_annonce(b, pays) for b in listings) if a is not None]
+    return [a for a in (_annonce(b, pays, categorie) for b in listings) if a is not None]
 
 
 def respecte(a: Annonce, c: Criteres) -> bool:
@@ -164,7 +180,7 @@ def rechercher(
 ) -> Iterator[Annonce]:
     """Parcourt quelques pages de résultats, avec une pause entre chaque requête."""
     for page in range(1, pages + 1):
-        annonces = analyser_page(lire(url_recherche(pays, criteres, page)), pays)
+        annonces = analyser_page(lire(url_recherche(pays, criteres, page)), pays, criteres.categorie)
         if not annonces:
             return
         # Certains sites du réseau ignorent un filtre de l'adresse : on le revérifie ici.

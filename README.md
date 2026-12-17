@@ -94,6 +94,24 @@ prix total et le malus, pour voir l'écart avec un véhicule équivalent déjà
 immatriculé en France. Option `--taxes-garage` pour les compter à la charge du
 garage. Pour une fiche seule : `python -m carbitrage.marge … --taxes-refacturees`.
 
+## Le site
+
+- `site/` : le site (HTML, CSS et JavaScript, sans outil de construction).
+  `index.html` est l'accueil, `app.html` l'espace marchand : filtres par type
+  de véhicule, marque, modèle, pays, année, kilométrage, budget et marge, et
+  une fiche détaillée par véhicule. Il lit `site/data/affaires.json`.
+- `python -m carbitrage.export` produit ce fichier : il lance les balayages de
+  `recherches.json` (toutes marques, par type de véhicule et tranche de prix,
+  dans chaque pays d'achat), compare les modèles les plus présents aux annonces
+  françaises du même modèle, et garde les affaires de précision fine ou moyenne.
+- `.github/workflows/collecte.yml` fait tourner les tests, la mise à jour des
+  taux BCE et la collecte sur GitHub Actions, puis publie le site sur GitHub
+  Pages. Il se lance à heure fixe, à la main (« Run workflow ») et à chaque
+  modification du site ou du code.
+
+Pour voir le site en local : `python -m carbitrage.export`, puis
+`python -m http.server -d site 8000` et ouvrir http://localhost:8000.
+
 ## Reste à faire
 
 - Ajouter d'autres sites européens (2dehands, Gocar, Marktplaats, Subito, Coches.net). Leboncoin, La Centrale et mobile.de bloquent les robots : pas de contournement, voie officielle à étudier.
