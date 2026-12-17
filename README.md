@@ -3,7 +3,29 @@
 Outil de sourcing européen de véhicules d'occasion pour marchands VO : il cherche
 les véhicules à racheter en Europe et calcule la marge nette de revente en France.
 
-Ce dépôt contient pour l'instant le **moteur de calcul de marge**.
+Le dépôt contient :
+
+- `carbitrage.collecte` : la collecte des annonces (premier connecteur : AutoScout24),
+  l'estimation du prix de revente en France et le classement des affaires par marge ;
+- `carbitrage.marge` : le moteur de calcul de marge ;
+- `carbitrage.mise_a_jour` : la mise à jour automatique des barèmes.
+
+## Chercher les meilleures affaires
+
+```bash
+python -m carbitrage.collecte --pays DE BE NL --marque volkswagen --modele golf --prix-max 30000
+```
+
+1. Le collecteur parcourt AutoScout24 dans les pays demandés (avec une pause entre deux pages).
+2. Il collecte aussi les annonces françaises du même modèle : leur prix médian
+   (même énergie, année ±1, kilométrage ±25 %) donne la revente estimée.
+3. Chaque annonce passe dans le moteur de marge, puis la liste est triée par marge nette.
+4. Les annonces impossibles à chiffrer sont écartées avec leur raison (régime TVA
+   inconnu, pas assez de comparables français, puissance inconnue).
+
+**Non vérifié sur le vrai site** : la lecture des pages AutoScout24 suppose une
+structure de données que l'environnement de développement n'a pas pu consulter
+(site inaccessible). Les tests utilisent une page reconstituée.
 
 ## Ce que calcule le moteur
 
@@ -55,6 +77,9 @@ python -m carbitrage.marge exemples/golf_allemagne.json --transport 650
 ```
 
 ## Reste à faire
+
+- Vérifier le connecteur AutoScout24 sur de vraies pages, puis ajouter d'autres sites (mobile.de, Leboncoin, La Centrale…).
+- Lire la page de détail des annonces (CO2, TVA déductible) quand la liste ne les donne pas.
 
 - Barèmes officiels : malus CO2 de l'année, malus au poids, tarifs de carte grise par région.
 - Droits de douane selon l'origine du véhicule (accords préférentiels).
