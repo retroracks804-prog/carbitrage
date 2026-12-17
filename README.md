@@ -24,8 +24,13 @@ python -m carbitrage.collecte --pays DE BE NL --marque volkswagen --modele golf 
    inconnu, pas assez de comparables français, puissance inconnue).
 
 Testé sur le vrai site le 2026-12-17 (Golf 2019+ à moins de 30 000 €, Allemagne
-et Belgique) : 80 annonces collectées, 42 chiffrées et classées, 38 écartées
-faute de comparables français.
+et Belgique) : 80 annonces collectées. Avec des comparables larges (marque, modèle,
+énergie, année, km), 46 étaient chiffrées et les meilleures marges dépassaient
+8 000 € ; avec des comparables fins (puissance ±10 %, même boîte, même niveau de
+finition) ou moyens (puissance ±20 %, même boîte), il en reste 25, avec des marges
+de 700 à 2 000 € HT. Les marges « larges » étaient surtout dues à des comparaisons
+entre motorisations différentes : elles sont maintenant écartées par défaut
+(option `--precision-min`).
 
 Limites connues : la revente estimée compare marque, modèle, énergie, année et
 kilométrage, mais pas encore la motorisation ni la finition ; une annonce pro
@@ -82,7 +87,8 @@ python -m carbitrage.marge exemples/golf_allemagne.json --transport 650
 
 ## Reste à faire
 
-- Affiner les comparables (motorisation, finition, boîte), puis ajouter d'autres sites (mobile.de, Leboncoin, La Centrale…).
+- Ajouter d'autres sites européens (2dehands, Gocar, Marktplaats, Subito, Coches.net). Leboncoin, La Centrale et mobile.de bloquent les robots : pas de contournement, voie officielle à étudier.
+- Collecter davantage d'annonces françaises (34 annonces sur 80 n'ont encore aucun comparable).
 - Lire la page de détail des annonces (CO2, TVA déductible) quand la liste ne les donne pas.
 
 - Barèmes officiels : malus CO2 de l'année, malus au poids, tarifs de carte grise par région.

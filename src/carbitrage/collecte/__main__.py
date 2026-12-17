@@ -14,7 +14,7 @@ from pathlib import Path
 from ..marge.__main__ import euros
 from ..marge.parametres import charger_pour_date
 from . import autoscout24
-from .classement import classer
+from .classement import Ecartee, classer
 
 DOSSIER_PARAMETRES = Path(__file__).resolve().parents[3] / "parametres"
 
@@ -40,24 +40,33 @@ def main() -> None:
     parser.add_argument("--km-max", type=int)
     parser.add_argument("--annee-min", type=int)
     parser.add_argument("--pages", type=int, default=2)
+    parser.add_argument("--pages-fr", type=int, default=10, help="pages d'annonces françaises pour estimer la revente")
     parser.add_argument("--top", type=int, default=10)
+    parser.add_argument("--precision-min", choices=("fine", "moyenne", "large"), default="moyenne",
+                        help="précision minimale de la revente estimée pour classer une annonce")
     args = parser.parse_args()
 
     c = autoscout24.Criteres(args.marque, args.modele, args.prix_max, args.prix_min, args.km_max, args.annee_min)
     jour = date.today()
     annonces = [a for pays in args.pays for a in collecter(pays, c, args.pages)]
     references_fr = collecter(
-        "FR", autoscout24.Criteres(args.marque, args.modele, prix_min=args.prix_min, km_max=args.km_max, annee_min=args.annee_min), args.pages + 2
+        "FR", autoscout24.Criteres(args.marque, args.modele, prix_min=args.prix_min, km_max=args.km_max, annee_min=args.annee_min), args.pages_fr
     )
     affaires, ecartees = classer(annonces, references_fr, charger_pour_date(DOSSIER_PARAMETRES, jour), jour)
+    ordre = ("fine", "moyenne", "large")
+    imprecises = [af for af in affaires if ordre.index(af.estimation.precision) > ordre.index(args.precision_min)]
+    affaires = [af for af in affaires if af not in imprecises]
+    ecartees += [Ecartee(af.annonce, f"revente estimée trop imprécise (comparables {af.estimation.precision}s)")
+                 for af in imprecises]
 
     print(f"{len(annonces)} annonces collectées, {len(affaires)} chiffrées, {len(ecartees)} écartées.\n")
     for i, af in enumerate(affaires[: args.top], 1):
         a, f = af.annonce, af.fiche
-        print(f"{i:>2}. {euros(f.marge_nette_ht)} HT de marge  |  {a.marque} {a.modele} {a.version}".rstrip())
+        version = a.version[len(a.modele):].strip() if a.version.lower().startswith(a.modele.lower()) else a.version
+        print(f"{i:>2}. {euros(f.marge_nette_ht)} HT de marge  |  {a.marque} {a.modele} {version}".rstrip())
         print(f"    {a.pays}, {a.date_premiere_immat:%m/%Y}, {a.kilometrage:,} km".replace(",", " ")
               + f"  |  achat {euros(f.achat_ht)} HT  |  revente {euros(af.estimation.prix_ttc)} TTC"
-              + f" ({af.estimation.nb_comparables} comparables)")
+              + f" ({af.estimation.nb_comparables} comparables, précision {af.estimation.precision})")
         print(f"    {a.url}")
     if ecartees:
         raisons: dict[str, int] = {}

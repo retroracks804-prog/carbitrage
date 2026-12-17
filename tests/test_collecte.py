@@ -97,6 +97,27 @@ def test_energies_de_langues_differentes_comparables():
     assert estimer_revente(annonce(energie="Hybrid (Elektro/Benzin)"), references_fr()) is None
 
 
+def test_comparables_fins_avant_larges():
+    refs = [annonce(id_source=f"fr{i}", pays="FR", prix=D(p), version="1.5 TSI Life DSG", boite="Automatique")
+            for i, p in enumerate((24000, 24500, 25000))]
+    refs += [annonce(id_source=f"gti{i}", pays="FR", prix=D("32000"), puissance_kw=180, version="GTI DSG",
+                     boite="Automatique") for i in range(3)]
+    cible = annonce(version="1.5 TSI Life", boite="Automatik")  # 110 kW, boîte auto en allemand
+    est = estimer_revente(cible, refs)
+    assert est.precision == "fine" and est.prix_ttc == D("24500")  # les GTI ne faussent pas la revente
+    manuelle = annonce(version="1.5 TSI Life", boite="Schaltgetriebe")
+    assert estimer_revente(manuelle, refs).precision == "large"
+
+
+def test_boite_et_finition_reconnues():
+    from carbitrage.collecte.revente import boite_commune, finition_haute
+    assert boite_commune(annonce(boite=None, version="1.0 TSI DSG Life")) == "automatique"
+    assert boite_commune(annonce(boite="Manuelle", version="")) == "manuelle"
+    assert boite_commune(annonce(boite=None, version="Heated seats")) is None
+    assert finition_haute(annonce(version="1.0 eTSI R-Line"))
+    assert not finition_haute(annonce(version="1.0 TSI Life"))
+
+
 def test_estimation_impossible_sans_comparables():
     assert estimer_revente(annonce(modele="Polo"), references_fr()) is None
 
