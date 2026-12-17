@@ -30,32 +30,40 @@ def references_fr(prix=(24000, 25000, 26000, 27000)):
             for i, p in enumerate(prix)]
 
 
-# Page reconstituée d'après la structure attendue d'AutoScout24 (non vérifiée sur le vrai site).
+# Page reconstituée sur la structure réelle d'AutoScout24 (relevée le 2026-12-17), sans données personnelles.
+def _listing(id_, prix, vendeur, immat, km, kw, co2="- (g/km)", carburant="Benzin", tva=None, **vehicule):
+    price = {"priceRaw": prix, "priceFormatted": f"€ {prix:,},-".replace(",", ".")}
+    if tva:
+        price["vatLabel"] = tva
+    return {"id": id_, "url": f"/angebote/vw-golf-{id_}", "price": price,
+            "vehicle": {"make": "Volkswagen", "model": "Golf", "fuel": carburant,
+                        "mileageInKm": f"{km:,} km".replace(",", "."), **vehicule},
+            "location": {"countryCode": "DE"}, "seller": {"type": vendeur},
+            "tracking": {"firstRegistration": immat, "mileage": str(km), "price": str(prix)},
+            "vehicleDetails": [{"data": f"{kw} kW", "iconName": "speedometer", "ariaLabel": "Leistung"},
+                               {"data": co2, "iconName": "leaf", "name": "co2Emission"},
+                               {"data": "6,2 l/100 km (komb.)", "iconName": "water_drop"}]}
+
+
 PAGE = '<html><script id="__NEXT_DATA__" type="application/json">' + json.dumps({"props": {"pageProps": {"listings": [
-    {"id": "a1", "url": "/angebote/vw-golf-a1",
-     "vehicle": {"make": "Volkswagen", "model": "Golf", "modelVersionInput": "1.5 TSI Life", "fuel": "Benzin",
-                 "transmission": "Schaltgetriebe", "mileageInKm": "60.000 km"},
-     "price": {"priceFormatted": "€ 18.900,-", "vatLabel": "MwSt. ausweisbar"},
-     "location": {"countryCode": "DE"}, "seller": {"type": "Dealer"},
-     "tracking": {"firstRegistration": "05-2021", "mileage": "60000", "price": "18900"},
-     "vehicleDetails": [{"data": "110 kW (150 PS)"}, {"data": "130 g/km (komb.)"}]},
-    {"id": "a2", "url": "https://www.autoscout24.de/angebote/vw-golf-a2",
-     "vehicle": {"make": "Volkswagen", "model": "Golf", "fuel": "Elektro"},
-     "seller": {"type": "Private"},
-     "tracking": {"firstRegistration": "03-2022", "mileage": "41000", "price": "21500"},
-     "vehicleDetails": [{"data": "100 kW (136 PS)"}]},
+    _listing("a1", 18900, "Dealer", "05-2021", 60000, 110, "130 g/km (komb.)", tva="inkl. MwSt.",
+             modelVersionInput="1.5 TSI Life", transmission="Schaltgetriebe"),
+    _listing("a2", 21500, "PrivateSeller", "03-2022", 41000, 100, carburant="Elektro"),
+    _listing("a3", 16900, "Dealer", "07-2019", 77800, 85),  # pro sans mention TVA : régime de la marge
+    _listing("epave", 1, "PrivateSeller", "06-2009", 211200, 90),  # annonce d'appel : ignorée
     {"id": "incomplete", "vehicle": {"make": "Volkswagen"}},
 ]}}}) + "</script></html>"
 
 
 def test_lecture_page_autoscout24():
     annonces = autoscout24.analyser_page(PAGE, "DE")
-    assert len(annonces) == 2  # l'annonce incomplète est ignorée
-    a, b = annonces
+    assert len(annonces) == 3  # l'annonce incomplète et celle à 1 € sont ignorées
+    a, b, c = annonces
     assert (a.prix, a.kilometrage, a.date_premiere_immat) == (D("18900"), 60000, date(2021, 5, 1))
     assert a.vendeur_pro and a.tva_deductible and a.puissance_kw == 110 and a.co2_g_km == 130
     assert a.url == "https://www.autoscout24.de/angebote/vw-golf-a1"
-    assert not b.vendeur_pro and b.electrique and b.tva_deductible is None
+    assert not b.vendeur_pro and b.electrique and b.tva_deductible is None and b.co2_g_km is None
+    assert c.vendeur_pro and c.tva_deductible is False
 
 
 def test_page_sans_donnees_signalee():
@@ -65,7 +73,7 @@ def test_page_sans_donnees_signalee():
 
 def test_url_de_recherche():
     url = autoscout24.url_recherche("BE", autoscout24.Criteres("volkswagen", "golf", prix_max=30000), page=2)
-    assert url.startswith("https://www.autoscout24.be/lst/volkswagen/golf?")
+    assert url.startswith("https://www.autoscout24.be/fr/lst/volkswagen/golf?")
     assert "cy=B" in url and "priceto=30000" in url and "page=2" in url
 
 
@@ -73,7 +81,7 @@ def test_recherche_s_arrete_quand_plus_de_resultats():
     pages = {1: PAGE, 2: '<script id="__NEXT_DATA__">{"props":{"pageProps":{"listings":[]}}}</script>'}
     lire = lambda url: pages[int(url.rsplit("page=", 1)[1].split("&")[0])]
     trouvees = list(autoscout24.rechercher("DE", autoscout24.Criteres("volkswagen"), pages=5, pause_s=0, lire=lire))
-    assert len(trouvees) == 2
+    assert len(trouvees) == 3
 
 
 def test_estimation_revente_sur_comparables():

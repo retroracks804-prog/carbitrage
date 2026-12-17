@@ -4,9 +4,14 @@ Les pages de résultats d'AutoScout24 embarquent leurs annonces en JSON dans
 une balise <script id="__NEXT_DATA__">. Le parseur lit ce JSON en tolérant
 les variantes de noms de champs.
 
-ATTENTION : la structure de ce JSON n'a pas encore été vérifiée sur de vraies
-pages (sites inaccessibles depuis l'environnement de développement). Les tests
-utilisent une page reconstituée. À valider dès que l'accès est ouvert.
+Structure vérifiée sur autoscout24.de le 2026-12-17 (props.pageProps.listings,
+20 annonces par page). Les tests utilisent une page reconstituée sur ce modèle,
+sans données personnelles.
+
+TVA : chez un vendeur pro, le site affiche une mention de TVA dans
+price.vatLabel (« inkl. MwSt. », « TVA incl. »...) quand la TVA est facturée
+normalement. Son absence chez un pro est lue comme un véhicule vendu sous le
+régime de la marge (§25a en Allemagne) : hypothèse à confirmer.
 """
 
 from __future__ import annotations
@@ -28,10 +33,10 @@ DOMAINES = {
     "NL": "www.autoscout24.nl", "AT": "www.autoscout24.at", "ES": "www.autoscout24.es",
     "LU": "www.autoscout24.lu", "FR": "www.autoscout24.fr",
 }
+PREFIXE_LANGUE = {"BE": "fr/", "LU": "fr/"}  # sites multilingues : la langue fait partie du chemin
 CODE_PAYS = {"DE": "D", "BE": "B", "IT": "I", "NL": "NL", "AT": "A", "ES": "E", "LU": "L", "FR": "F"}
 
-# Mentions de TVA déductible selon la langue du site.
-TVA_DEDUCTIBLE = re.compile(r"mwst\.? ausweisbar|tva d[ée]ductible|btw aftrekbaar|iva deducibile|iva deducible", re.I)
+PRIX_MINIMUM = 500  # en dessous : annonce d'appel ou épave, ignorée
 ELECTRIQUE = re.compile(r"elektr|électr|electr", re.I)
 
 
@@ -40,20 +45,23 @@ class Criteres:
     marque: str = ""  # slug AutoScout24, ex. "volkswagen"
     modele: str = ""  # ex. "golf"
     prix_max: int | None = None
+    prix_min: int | None = None
     km_max: int | None = None
     annee_min: int | None = None
 
 
 def url_recherche(pays: str, c: Criteres, page: int = 1) -> str:
     chemin = "/".join(x for x in ("lst", c.marque, c.modele) if x)
-    params = {"atype": "C", "cy": CODE_PAYS[pays], "sort": "price", "desc": "0", "page": page}
+    params = {"atype": "C", "cy": CODE_PAYS[pays], "sort": "standard", "desc": "0", "page": page}
+    if c.prix_min:
+        params["pricefrom"] = c.prix_min
     if c.prix_max:
         params["priceto"] = c.prix_max
     if c.km_max:
         params["kmto"] = c.km_max
     if c.annee_min:
         params["fregfrom"] = c.annee_min
-    return f"https://{DOMAINES[pays]}/{chemin}?{urlencode(params)}"
+    return f"https://{DOMAINES[pays]}/{PREFIXE_LANGUE.get(pays, '')}{chemin}?{urlencode(params)}"
 
 
 def _entier(x: Any) -> int | None:
@@ -81,19 +89,27 @@ def _date_immat(texte: Any) -> date | None:
     return date(int(m.group(2)), int(m.group(1)), 1) if m else None
 
 
+def _detail(brut: dict, icone: str, nom: str) -> str:
+    """Valeur d'une ligne de vehicleDetails, repérée par son icône ou son nom (indépendants de la langue)."""
+    for d in brut.get("vehicleDetails") or []:
+        if isinstance(d, dict) and (d.get("iconName") == icone or d.get("name") == nom):
+            return str(d.get("data") or "")
+    return ""
+
+
 def _annonce(brut: dict, pays: str) -> Annonce | None:
-    prix = _entier(_premier(brut, "tracking.price", "price.price", "price.priceFormatted"))
+    prix = _entier(_premier(brut, "price.priceRaw", "tracking.price", "price.priceFormatted"))
     km = _entier(_premier(brut, "tracking.mileage", "vehicle.mileageInKm", "vehicle.mileage"))
     immat = _date_immat(_premier(brut, "tracking.firstRegistration", "vehicle.firstRegistration"))
     marque = _premier(brut, "vehicle.make")
     modele = _premier(brut, "vehicle.model")
-    if None in (prix, km, immat, marque, modele):
-        return None  # annonce incomplète : ignorée
-    tout = json.dumps(brut, ensure_ascii=False)
-    kw = re.search(r"(\d{2,4})\s*kW", tout)
-    co2 = re.search(r"(\d{1,3})\s*g/km", tout)
+    if None in (prix, km, immat, marque, modele) or prix < PRIX_MINIMUM:
+        return None  # annonce incomplète, d'appel ou épave : ignorée
+    kw = re.search(r"(\d{2,4})\s*kW", _detail(brut, "speedometer", "power"))
+    co2 = re.search(r"(\d{1,3})\s*g/km", _detail(brut, "leaf", "co2Emission"))
     energie = _premier(brut, "vehicle.fuel", "tracking.fuelType")
     vendeur = str(_premier(brut, "seller.type") or "").lower()
+    pro = vendeur in ("dealer", "d", "professional", "pro")
     url = str(_premier(brut, "url") or "")
     return Annonce(
         source="autoscout24",
@@ -107,12 +123,12 @@ def _annonce(brut: dict, pays: str) -> Annonce | None:
         devise="EUR",
         kilometrage=km,
         date_premiere_immat=immat,
-        vendeur_pro=vendeur in ("dealer", "d", "professional", "pro"),
+        vendeur_pro=pro,
         energie=str(energie) if energie else None,
         boite=_premier(brut, "vehicle.transmission"),
         puissance_kw=int(kw.group(1)) if kw else None,
         co2_g_km=int(co2.group(1)) if co2 else None,
-        tva_deductible=True if TVA_DEDUCTIBLE.search(tout) else None,
+        tva_deductible=bool(_premier(brut, "price.vatLabel")) if pro else None,
         electrique=bool(energie and ELECTRIQUE.search(str(energie))),
     )
 

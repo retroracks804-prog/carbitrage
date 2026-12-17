@@ -19,11 +19,23 @@ from .classement import classer
 DOSSIER_PARAMETRES = Path(__file__).resolve().parents[3] / "parametres"
 
 
+def collecter(pays: str, c: autoscout24.Criteres, pages: int) -> list:
+    """Collecte un pays ; une erreur sur ce pays est signalée sans arrêter les autres."""
+    trouvees = []
+    try:
+        for a in autoscout24.rechercher(pays, c, pages):
+            trouvees.append(a)
+    except Exception as erreur:
+        print(f"[{pays}] collecte interrompue : {erreur}")
+    return trouvees
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Meilleures affaires Carbitrage")
     parser.add_argument("--pays", nargs="+", default=["DE"], choices=sorted(autoscout24.DOMAINES))
     parser.add_argument("--marque", required=True)
     parser.add_argument("--modele", default="")
+    parser.add_argument("--prix-min", type=int, default=1000)
     parser.add_argument("--prix-max", type=int)
     parser.add_argument("--km-max", type=int)
     parser.add_argument("--annee-min", type=int)
@@ -31,12 +43,12 @@ def main() -> None:
     parser.add_argument("--top", type=int, default=10)
     args = parser.parse_args()
 
-    c = autoscout24.Criteres(args.marque, args.modele, args.prix_max, args.km_max, args.annee_min)
+    c = autoscout24.Criteres(args.marque, args.modele, args.prix_max, args.prix_min, args.km_max, args.annee_min)
     jour = date.today()
-    annonces = [a for pays in args.pays for a in autoscout24.rechercher(pays, c, args.pages)]
-    references_fr = list(autoscout24.rechercher(
-        "FR", autoscout24.Criteres(args.marque, args.modele, km_max=args.km_max, annee_min=args.annee_min), args.pages + 2
-    ))
+    annonces = [a for pays in args.pays for a in collecter(pays, c, args.pages)]
+    references_fr = collecter(
+        "FR", autoscout24.Criteres(args.marque, args.modele, prix_min=args.prix_min, km_max=args.km_max, annee_min=args.annee_min), args.pages + 2
+    )
     affaires, ecartees = classer(annonces, references_fr, charger_pour_date(DOSSIER_PARAMETRES, jour), jour)
 
     print(f"{len(annonces)} annonces collectées, {len(affaires)} chiffrées, {len(ecartees)} écartées.\n")
@@ -47,6 +59,13 @@ def main() -> None:
               + f"  |  achat {euros(f.achat_ht)} HT  |  revente {euros(af.estimation.prix_ttc)} TTC"
               + f" ({af.estimation.nb_comparables} comparables)")
         print(f"    {a.url}")
+    if ecartees:
+        raisons: dict[str, int] = {}
+        for e in ecartees:
+            raisons[e.raison] = raisons.get(e.raison, 0) + 1
+        print("\nÉcartées :")
+        for raison, n in sorted(raisons.items(), key=lambda x: -x[1]):
+            print(f"  {n:>3} : {raison}")
 
 
 if __name__ == "__main__":

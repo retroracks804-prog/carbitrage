@@ -23,9 +23,13 @@ python -m carbitrage.collecte --pays DE BE NL --marque volkswagen --modele golf 
 4. Les annonces impossibles à chiffrer sont écartées avec leur raison (régime TVA
    inconnu, pas assez de comparables français, puissance inconnue).
 
-**Non vérifié sur le vrai site** : la lecture des pages AutoScout24 suppose une
-structure de données que l'environnement de développement n'a pas pu consulter
-(site inaccessible). Les tests utilisent une page reconstituée.
+Testé sur le vrai site le 2026-12-17 (Golf 2019+ à moins de 30 000 €, Allemagne
+et Belgique) : 80 annonces collectées, 42 chiffrées et classées, 38 écartées
+faute de comparables français.
+
+Limites connues : la revente estimée compare marque, modèle, énergie, année et
+kilométrage, mais pas encore la motorisation ni la finition ; une annonce pro
+sans mention de TVA est lue comme vendue sous le régime de la marge.
 
 ## Ce que calcule le moteur
 
@@ -78,7 +82,7 @@ python -m carbitrage.marge exemples/golf_allemagne.json --transport 650
 
 ## Reste à faire
 
-- Vérifier le connecteur AutoScout24 sur de vraies pages, puis ajouter d'autres sites (mobile.de, Leboncoin, La Centrale…).
+- Affiner les comparables (motorisation, finition, boîte), puis ajouter d'autres sites (mobile.de, Leboncoin, La Centrale…).
 - Lire la page de détail des annonces (CO2, TVA déductible) quand la liste ne les donne pas.
 
 - Barèmes officiels : malus CO2 de l'année, malus au poids, tarifs de carte grise par région.
