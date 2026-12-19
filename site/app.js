@@ -29,6 +29,18 @@ const REGIMES = {
 };
 
 const $ = (id) => document.getElementById(id);
+
+// Carburant et boîte d'une annonce, quelle que soit la langue du site d'origine.
+function carburantDe(a) {
+  const e = (a.energie || "").toLowerCase();
+  if (/\/|hybrid|ibrid|híbrid/.test(e)) return "hybride";
+  if (/diesel|gasolio|gasóleo/.test(e)) return "diesel";
+  if (/elektr|elettr|électr|electr/.test(e)) return "electrique";
+  if (/lpg|gpl|cng|gnv|erdgas|metano|aardgas|glp/.test(e)) return "gaz";
+  if (/benzin|essence|petrol|gasolina/.test(e)) return "essence";
+  return "";
+}
+const boiteDe = (a) => /auto|dsg|tronic|cvt|dct|edc|eat/i.test(a.boite || "") ? "automatique" : a.boite ? "manuelle" : "";
 const eur = (n, dec = 0) => n == null ? "–" : n.toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + " €";
 const entier = (v) => { const x = parseInt(String(v).replace(/\D/g, ""), 10); return Number.isNaN(x) ? null : x; };
 const moisAn = (iso) => iso.slice(5, 7) + "/" + iso.slice(0, 4);
@@ -166,10 +178,14 @@ async function lancer(e) {
   const criteres = {
     categorie: type, marques: marques.slice(0, 25).map((m) => m.id), modele: modele ? modele.id : null, pays,
     annee_min: entier($("r-annee").value), km_max: entier($("r-km").value), prix_max: entier($("r-prix").value),
+    carburant: $("r-carburant").value || null, boite: $("r-boite").value || null,
   };
   const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
   const titre = (marques.length > 1 ? `${nomOrigine(origine)} · toutes marques`
-    : [marques[0].nom, modele && modele.nom].filter(Boolean).join(" ")) + (criteres.annee_min ? " · " + criteres.annee_min + "+" : "");
+    : [marques[0].nom, modele && modele.nom].filter(Boolean).join(" "))
+    + [$("r-carburant").value && $("r-carburant").selectedOptions[0].text.toLowerCase(), $("r-boite").value && "boîte " + $("r-boite").value]
+      .filter(Boolean).map((x) => " · " + x).join("")
+    + (criteres.annee_min ? " · " + criteres.annee_min + "+" : "");
   $("lancer").disabled = true;
   try {
     const r = await fetch(`${API}/actions/workflows/recherche.yml/dispatches`, {
@@ -242,7 +258,7 @@ let moment = { affaires: [], recherches: [] };
 function filtresMoment() {
   return {
     type: $("f-type").value, origine: $("f-origine").value, marque: $("f-marque").value, modele: $("f-modele").value,
-    pays: $("f-pays").value, achat: entier($("f-achat").value), marge: entier($("f-marge").value), fiables: $("f-fiables").checked,
+    carburant: $("f-carburant").value, boite: $("f-boite").value, pays: $("f-pays").value, achat: entier($("f-achat").value), marge: entier($("f-marge").value), fiables: $("f-fiables").checked,
   };
 }
 
@@ -266,6 +282,7 @@ function afficherMoment() {
   const rows = moment.affaires.filter((a) =>
     (!f.type || a.categorie === f.type) && (!f.origine || a.origine === f.origine) && (!f.marque || a.marque === f.marque)
     && (!f.modele || a.modele === f.modele) && (!f.pays || a.pays === f.pays)
+    && (!f.carburant || carburantDe(a) === f.carburant) && (!f.boite || boiteDe(a) === f.boite)
     && (f.achat == null || a.achat_ht <= f.achat) && (f.marge == null || a.marge_ht >= f.marge) && (!f.fiables || !a.a_verifier));
   const total = moment.recherches.reduce((s, r) => s + r.collectees, 0);
   $("resume").textContent = `${rows.length} affaire${rows.length > 1 ? "s" : ""} · ${total.toLocaleString("fr-FR")} annonces analysées`;

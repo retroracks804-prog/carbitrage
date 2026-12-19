@@ -25,6 +25,8 @@ def slug(texte: str) -> str:
 
 
 MARQUES_MAX = 25
+CARBURANTS = {"essence": "B", "diesel": "D", "hybride": "2,3", "electrique": "E", "gaz": "L,C"}
+BOITES = {"automatique": "A", "manuelle": "M"}
 
 
 @dataclass
@@ -39,6 +41,8 @@ class CriteresRecherche:
     km_max: int | None = None
     annee_min: int | None = None
     pages: int = 2
+    carburant: str | None = None  # clé de CARBURANTS
+    boite: str | None = None  # clé de BOITES
 
     @classmethod
     def depuis_dict(cls, d: dict) -> "CriteresRecherche":
@@ -52,7 +56,9 @@ class CriteresRecherche:
         pages = 2 if len(marques) == 1 else 1  # une origine entière : une page par marque et par pays
         return cls(marques=marques, modele=modele, categorie=categorie, pays=pays,
                    prix_max=entier(d.get("prix_max")), km_max=entier(d.get("km_max")),
-                   annee_min=entier(d.get("annee_min")), pages=pages)
+                   annee_min=entier(d.get("annee_min")), pages=pages,
+                   carburant=d.get("carburant") if d.get("carburant") in CARBURANTS else None,
+                   boite=d.get("boite") if d.get("boite") in BOITES else None)
 
 
 def lancer(
@@ -65,9 +71,10 @@ def lancer(
 ) -> dict:
     debut = datetime.now(timezone.utc)
     annonces, vues = [], set()
+    filtres = {"carburant": CARBURANTS.get(c.carburant or ""), "boite": BOITES.get(c.boite or "")}
     for marque in c.marques:
         crit = autoscout24.Criteres(prix_max=c.prix_max, prix_min=1000, km_max=c.km_max, annee_min=c.annee_min,
-                                    categorie=c.categorie, id_marque=marque, id_modele=c.modele)
+                                    categorie=c.categorie, id_marque=marque, id_modele=c.modele, **filtres)
         for pays in c.pays:
             for a in collecter(pays, crit, c.pages):
                 if a.id_source not in vues:
@@ -85,7 +92,8 @@ def lancer(
             resultats += [ecartee_vers_dict(_ec(a, "modèle non comparé"), "") for a in groupe]
             continue
         refs = collecter("FR", autoscout24.Criteres(prix_min=1000, annee_min=(c.annee_min or 2000) - 1,
-                                                    categorie=c.categorie, id_marque=cle[0], id_modele=cle[1]),
+                                                    categorie=c.categorie, id_marque=cle[0], id_modele=cle[1],
+                                                    **filtres),
                          pages_france)
         affaires, ecartees = classer(groupe, refs, p, jour, taxes_refacturees=True)
         resultats += [affaire_vers_dict(af, "") for af in affaires]

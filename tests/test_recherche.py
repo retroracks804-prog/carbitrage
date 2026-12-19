@@ -39,6 +39,9 @@ def test_criteres_valides_et_nettoyes():
                                        "annee_min": "2 020", "km_max": "", "categorie": "fusee"})
     assert (c.marques, c.modele, c.pays, c.annee_min, c.km_max, c.categorie, c.pages) == \
         ([60], 1961, ["BE"], 2020, None, "voiture", 2)
+    f = CriteresRecherche.depuis_dict({"marques": [60], "carburant": "diesel", "boite": "automatique"})
+    assert (f.carburant, f.boite) == ("diesel", "automatique")
+    assert CriteresRecherche.depuis_dict({"marques": [60], "carburant": "kérosène"}).carburant is None
     origine = CriteresRecherche.depuis_dict({"marques": [29, 19, 38], "modele": 1961})
     assert origine.modele is None and origine.pages == 1  # un modèle n'a de sens que pour une seule marque
     with pytest.raises(ValueError):

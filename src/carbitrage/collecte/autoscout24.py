@@ -52,6 +52,8 @@ class Criteres:
     categorie: str = "voiture"  # voiture, utilitaire ou moto
     id_marque: int | None = None  # à la place de marque/modele : identifiants AutoScout24
     id_modele: int | None = None
+    carburant: str | None = None  # codes AutoScout24 : B essence, D diesel, E électrique, 2,3 hybrides, L,C gaz
+    boite: str | None = None  # A automatique, M manuelle
 
 
 def url_recherche(pays: str, c: Criteres, page: int = 1) -> str:
@@ -60,6 +62,10 @@ def url_recherche(pays: str, c: Criteres, page: int = 1) -> str:
                               "damaged_listing": "exclude"}
     if c.categorie == "voiture":
         params["atype"] = "C"
+    if c.carburant:
+        params["fuel"] = c.carburant
+    if c.boite:
+        params["gear"] = c.boite
     if c.id_marque:
         params["mmmv"] = f"{c.id_marque}|{c.id_modele or ''}||"
     if c.prix_min:

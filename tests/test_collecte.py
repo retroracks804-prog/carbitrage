@@ -161,3 +161,8 @@ def test_vehicules_accidentes_ecartes():
     assert not autoscout24.respecte(annonce(version="Golf 1.5 TSI Motorschaden"), c)
     assert not autoscout24.respecte(annonce(version="Clio V incidentata"), c)
     assert autoscout24.respecte(annonce(version="Golf 1.5 TSI Life"), c)
+
+
+def test_url_carburant_et_boite():
+    u = autoscout24.url_recherche("DE", autoscout24.Criteres(id_marque=60, carburant="2,3", boite="A"))
+    assert "fuel=2%2C3" in u and "gear=A" in u
