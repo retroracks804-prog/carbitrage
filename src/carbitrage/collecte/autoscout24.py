@@ -178,7 +178,9 @@ ETAT_DOUTEUX = re.compile(
     r"unfall|defekt|motorschaden|getriebeschaden|hagel|bastler|ohne tüv|export|"
     r"accident|sinistr|endommag|pour pi[eè]ces|panne|moteur hs|"
     r"schade|motorprobleem|incidentat|guast|danneggiat|per ricambi|"
-    r"averiad|siniestr|para piezas|damaged|spares|non roulant",
+    r"averiad|siniestr|para piezas|damaged|spares|non roulant|"
+    r"probl[eè]m|r[ée]parer|[àa] revoir|kaputt|reparaturbed|difett|da riparare|averia|faulty|"
+    r"\bhs\b|moteur (?:hs|cass)|boite (?:hs|cass)",
     re.I,
 )
 

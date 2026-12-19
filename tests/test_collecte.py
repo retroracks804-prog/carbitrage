@@ -160,6 +160,8 @@ def test_vehicules_accidentes_ecartes():
     c = autoscout24.Criteres()
     assert not autoscout24.respecte(annonce(version="Golf 1.5 TSI Motorschaden"), c)
     assert not autoscout24.respecte(annonce(version="Clio V incidentata"), c)
+    assert not autoscout24.respecte(annonce(version="3008 1.5 BlueHDi probleme pompe!! Allure"), c)
+    assert not autoscout24.respecte(annonce(version="Golf 2.0 TDI moteur HS"), c)
     assert autoscout24.respecte(annonce(version="Golf 1.5 TSI Life"), c)
 
 
