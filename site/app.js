@@ -391,6 +391,73 @@ function afficherConseil(r, titre) {
       : "TVA récupérable : la salle facture la TVA sur l’adjudication et les frais, vous la déduisez ; TVA à 20 % sur le prix total à la revente. Carte grise refacturée au client." })));
 }
 
+// ---------- Lots des salles de vente (VPauto) ----------
+
+let salle = { lots: [] };
+let voirLots = "bons";
+
+// Prix VPauto frais de vente inclus (TTC si TVA récupérable) : plafond = revente basse
+// − 1,2 × (transport + remise en état + marge) − frais de dossier TTC, le même dans les deux
+// régimes de TVA (voir carbitrage.enchere.vpauto_lots).
+function plafondLot(l) {
+  const n = (id, d) => { const x = entier($(id).value); return x == null ? d : x; };
+  const x = n("e-transport", 250) + n("e-preparation", 0) + n("e-marge", 2000);
+  return Math.max(0, Math.floor((l.revente.bas - 1.2 * x - (l.frais_dossier || 200)) / 100) * 100);
+}
+
+function carteLot(l) {
+  const max = plafondLot(l);
+  const estime = l.statut === "estimation";
+  const verdict = l.douteux ? ["badge", "état à vérifier"]
+    : l.a_verifier ? ["badge", "à vérifier"]
+    : estime ? (max >= l.prix_haut ? ["badge fiable", "bonne affaire"] : max >= l.prix_bas ? ["badge", "à surveiller"] : ["badge neutre", "trop cher"])
+      : (max > l.prix_bas ? ["badge fiable", "marge possible"] : ["badge neutre", "trop cher"]);
+  const date = l.date_vente ? new Date(l.date_vente + "T12:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) : null;
+  return el("article", { class: "annonce carte" },
+    el("a", { class: "visuel", href: l.url, target: "_blank", rel: "noopener noreferrer" }, photo(l),
+      el("span", { class: "drapeau", text: date ? "Vente " + date : "VPauto" })),
+    el("div", { class: "corps" },
+      el("div", { style: "display: flex; flex-direction: column; gap: 3px" },
+        el("b", { text: `${l.marque.replace("Mercedes-Benz", "Mercedes")} ${l.titre.split(/\s+/).slice(0, 7).join(" ")}` }),
+        el("small", { class: "muted", text: `${l.annee} · ${l.km.toLocaleString("fr-FR")} km${l.energie ? " · " + l.energie : ""}${l.tva_recuperable ? " · TVA récupérable" : l.tva_recuperable === false ? " · sans TVA" : ""}` })),
+      el("div", { class: "chiffres" },
+        el("div", {}, el("span", { class: "muted", text: estime ? "Estimation VPauto" : "Mise à prix" }),
+          el("b", { class: "num", text: estime && l.prix_haut !== l.prix_bas ? `${eur(l.prix_bas)} – ${eur(l.prix_haut).replace(" €", "")} €` : eur(l.prix_bas) }),
+          el("small", { class: "muted", text: "frais de vente inclus" })),
+        el("div", {}, el("span", { class: "muted", text: "Revente FR TTC" }),
+          el("b", { class: "num", text: eur(l.revente.prix) }),
+          el("small", { class: "muted num", text: `${eur(l.revente.bas)} – ${eur(l.revente.haut)}` }),
+          l.cote_salle ? el("small", { class: "muted num", text: `cote VPauto ${eur(l.cote_salle)}` }) : null)),
+      el("div", { class: "pied" },
+        el("div", { style: "display: flex; flex-direction: column; gap: 2px" },
+          el("span", { class: "muted", style: "font-size: 12px", text: "Enchère max conseillée" }),
+          el("span", { class: "marge num" + (max > l.prix_bas ? "" : " negative"), text: eur(max) }),
+          el("small", { class: "muted", text: `frais de vente inclus, + ${eur(l.frais_dossier || 200)} de dossier déduits` })),
+        el("div", { class: "badges" }, el("span", { class: verdict[0], title: l.observations || "", text: verdict[1] }))),
+      l.observations ? el("small", { class: "muted", style: "font-size: 12px; line-height: 1.5", text: "Observations : " + l.observations }) : null,
+      el("div", { class: "actions" }, el("a", { href: l.url, target: "_blank", rel: "noopener noreferrer", text: "Voir le lot ↗" }))));
+}
+
+function afficherLots() {
+  const liste = salle.lots.map((l) => [l, plafondLot(l)])
+    .filter(([l, max]) => voirLots === "tous" || (!l.douteux && !l.a_verifier && max > l.prix_bas))
+    .sort((a, b) => (b[1] - b[0].prix_haut) - (a[1] - a[0].prix_haut));
+  const bons = salle.lots.filter((l) => !l.douteux && !l.a_verifier && plafondLot(l) > l.prix_bas).length;
+  $("resume-lots").textContent = salle.lots.length
+    ? `${salle.lots.length} lots chiffrés · ${bons} où votre enchère max dépasse ${"l’estimation ou la mise à prix"} · mis à jour le ${new Date(salle.genere_le).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`
+    : "Aucun lot chiffré pour le moment : la liste se met à jour deux fois par jour.";
+  $("cartes-lots").replaceChildren(...liste.slice(0, 150).map(([l]) => carteLot(l)));
+}
+
+async function chargerLots() {
+  try {
+    let r = await fetch(`https://raw.githubusercontent.com/${DEPOT}/resultats/encheres.json`, { cache: "no-store" }).catch(() => null);
+    if (!r || !r.ok || location.hostname === "localhost") r = await fetch("data/encheres.json", { cache: "no-store" });
+    if (r.ok) salle = await r.json();
+  } catch (e) { /* liste vide */ }
+  afficherLots();
+}
+
 // ---------- Affaires du moment ----------
 
 let moment = { affaires: [], recherches: [] };
@@ -575,6 +642,12 @@ async function demarrer() {
   $("e-type").addEventListener("change", remplirMarquesEnchere);
   $("e-marque").addEventListener("change", remplirModelesEnchere);
   $("form-enchere").addEventListener("submit", lancerEnchere);
+  $("form-enchere").addEventListener("input", (e) => { if (["e-marge", "e-transport", "e-preparation"].includes(e.target.id)) afficherLots(); });
+  for (const b of document.querySelectorAll("[data-lots]")) b.addEventListener("click", () => {
+    voirLots = b.dataset.lots;
+    for (const x of document.querySelectorAll("[data-lots]")) x.setAttribute("aria-pressed", String(x === b));
+    afficherLots();
+  });
   for (const b of document.querySelectorAll("[data-voir]")) b.addEventListener("click", () => {
     voir = b.dataset.voir;
     for (const x of document.querySelectorAll("[data-voir]")) x.setAttribute("aria-pressed", String(x === b));
@@ -592,6 +665,7 @@ async function demarrer() {
   await chargerCatalogue();
   await chargerMoment();
   route();
+  await chargerLots();
 }
 
 demarrer();

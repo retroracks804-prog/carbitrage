@@ -77,3 +77,12 @@ def test_suivi_detecte_les_retraits(tmp_path):
     s2 = Suivi.charger(tmp_path)
     assert len(s2.actives) == 2 and s2.retirees[0]["jours_en_ligne"] == 4
     assert s2.actives[dues[1]["id"]]["prix"] == 15000
+
+
+def test_information_manquante_prend_la_valeur_typique_du_modele():
+    # un lot saisi sans puissance, boîte ni énergie ne doit pas être sous-coté
+    cote = ajuster(marche(150), JOUR)
+    complet = cote.estimer(annonce("x", 2021, 60000, 96, "3008 1.5 BlueHDi Allure", prix=1))
+    incomplet = Annonce(**{**annonce("y", 2021, 60000, None, "3008 1.5 BlueHDi Allure", prix=1).__dict__,
+                           "energie": None, "boite": None})
+    assert abs(float(cote.estimer(incomplet).prix_ttc) / float(complet.prix_ttc) - 1) < 0.03

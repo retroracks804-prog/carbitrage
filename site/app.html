@@ -138,11 +138,24 @@
 </form>
 <main class="liste">
 <div id="etat-enchere" class="carte etat" hidden></div>
-<div id="conseil"></div>
 <div id="accueil-enchere" class="carte" style="padding: 32px; display: flex; flex-direction: column; gap: 12px">
 <h1 class="display" style="font-size: 28px">Jusqu’où enchérir ?</h1>
-<p class="muted" style="font-size: 15px; line-height: 1.6">Décrivez le lot repéré dans le catalogue de la vente. Carbitrage estime son prix de revente en France et vous donne l’enchère maximale (prix d’adjudication HT) qui vous garantit la marge visée, frais de salle, transport et TVA compris.</p>
+<p class="muted" style="font-size: 15px; line-height: 1.6">Les lots VPauto à venir sont chiffrés ci-dessous deux fois par jour : l’enchère max conseillée suit votre marge visée, votre transport et votre remise en état (formulaire à gauche). Pour un lot d’une autre salle (Alcopa, Interenchères…), décrivez-le dans le formulaire et lancez le calcul.</p>
 </div>
+<div id="conseil"></div>
+<section id="lots-salle" style="display: flex; flex-direction: column; gap: 20px">
+<div class="entete">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 class="display" style="font-size: 28px">Lots VPauto à venir</h1>
+<p class="muted" style="font-size: 14px" id="resume-lots">Chargement…</p>
+</div>
+<div class="tri" role="group" aria-label="Afficher">
+<button type="button" data-lots="bons" aria-pressed="true">Bonnes affaires</button>
+<button type="button" data-lots="tous" aria-pressed="false">Tous les lots</button>
+</div>
+</div>
+<div class="grille" id="cartes-lots"></div>
+</section>
 </main>
 </div>
 

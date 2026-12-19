@@ -20,7 +20,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
@@ -94,21 +94,34 @@ class Cote:
     ecart_bas: float  # écart (en log) sous la cote pour le bas de la fourchette
     ecart_haut: float
     nb_references: int
+    # valeurs typiques du modèle, pour estimer une annonce à laquelle il manque une information
+    log_kw_type: float = 0.0
+    part_auto: float = 0.0
+    parts_energies: list[float] = field(default_factory=list)
 
-    def _variables(self, a: Annonce, pro: bool) -> list[float]:
+    def _variables(self, a: Annonce, pro: bool, completer: bool = False) -> list[float]:
+        """Variables de l'annonce. Avec completer, une puissance, une boîte ou une énergie
+        inconnue prend la valeur typique du modèle (sinon la cote chuterait à tort)."""
         age = max(0.0, (self.jour - a.date_premiere_immat).days / 365.25)
         kw = a.puissance_kw or 0
         e = energie_commune(a.energie)
+        b = boite_commune(a)
         mots = _mots(a)
-        return ([1.0, age, age * age, math.log((a.kilometrage or 0) + 5000),
-                 math.log(kw) if kw else 0.0, 0.0 if kw else 1.0,
-                 1.0 if boite_commune(a) == "automatique" else 0.0, 1.0 if pro else 0.0]
-                + [1.0 if e == x else 0.0 for x in self.energies]
-                + [1.0 if m in mots else 0.0 for m in self.vocabulaire])
+        if completer and not kw and self.log_kw_type:
+            puissance = [self.log_kw_type, 0.0]
+        else:
+            puissance = [math.log(kw) if kw else 0.0, 0.0 if kw else 1.0]
+        auto = self.part_auto if completer and b is None else 1.0 if b == "automatique" else 0.0
+        if completer and e not in self.energies and len(self.parts_energies) == len(self.energies):
+            energies = list(self.parts_energies)
+        else:
+            energies = [1.0 if e == x else 0.0 for x in self.energies]
+        return ([1.0, age, age * age, math.log((a.kilometrage or 0) + 5000)] + puissance + [auto, 1.0 if pro else 0.0]
+                + energies + [1.0 if m in mots else 0.0 for m in self.vocabulaire])
 
     def estimer(self, a: Annonce, pro: bool = True) -> Estimation:
         """Prix de revente TTC en France, par défaut pour une vente par un professionnel."""
-        log_prix = sum(w * x for w, x in zip(self.poids, self._variables(a, pro=pro)))
+        log_prix = sum(w * x for w, x in zip(self.poids, self._variables(a, pro=pro, completer=True)))
         prix = math.exp(log_prix)
         bas, haut = math.exp(log_prix + self.ecart_bas), math.exp(log_prix + self.ecart_haut)
         demi = (haut - bas) / 2 / prix
@@ -127,6 +140,13 @@ def ajuster(annonces_fr: list[Annonce], jour: date) -> Cote | None:
     compte = Counter(m for a in refs for m in _mots(a))
     vocabulaire = sorted(m for m, n in compte.items() if MOTS_MIN <= n < len(refs) * 0.9)
     cote = Cote(jour, energies, vocabulaire, [], 0.0, 0.0, len(refs))
+    kws = [math.log(a.puissance_kw) for a in refs if a.puissance_kw]
+    cote.log_kw_type = _quantile(kws, 0.5) if kws else 0.0
+    boites = [boite_commune(a) for a in refs]
+    connues = [b for b in boites if b]
+    cote.part_auto = sum(b == "automatique" for b in connues) / len(connues) if connues else 0.0
+    ens = [energie_commune(a.energie) for a in refs]
+    cote.parts_energies = [ens.count(x) / len(refs) for x in energies]
     nb_base = 8 + len(energies)
     amorti = [0.0] + [AMORTI_BASE] * (nb_base - 1) + [AMORTI_MOTS] * len(vocabulaire)
     lignes = [cote._variables(a, pro=a.vendeur_pro) for a in refs]

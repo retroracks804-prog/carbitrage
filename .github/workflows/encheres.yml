@@ -1,0 +1,51 @@
+# Lots aux enchères VPauto à venir, chiffrés (revente estimée, enchère max) :
+# encheres.json sur la branche « resultats », que le site lit (onglet Enchères).
+name: Enchères
+
+on:
+  schedule:
+    - cron: "23 5,13 * * *"   # deux fois par jour
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: encheres
+  cancel-in-progress: false
+
+jobs:
+  encheres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Ventes observées (calage de la cote)
+        run: |
+          mkdir -p /tmp/suivi
+          if git fetch -q origin donnees && git show origin/donnees:suivi/retirees.json > /tmp/suivi/retirees.json; then
+            echo "Ventes observées chargées"
+          else
+            rm -f /tmp/suivi/retirees.json; echo "Pas encore de ventes observées"
+          fi
+      - name: Lots VPauto chiffrés
+        env:
+          CARBITRAGE_SUIVI: /tmp/suivi
+        run: PYTHONPATH=src python -m carbitrage.enchere.vpauto_lots --sortie /tmp/encheres.json
+      - name: Enregistrer
+        run: |
+          git config user.name "carbitrage-bot"
+          git config user.email "carbitrage-bot@users.noreply.github.com"
+          for essai in 1 2 3 4 5; do
+            git fetch -q origin resultats
+            git switch -q -C resultats origin/resultats
+            cp /tmp/encheres.json encheres.json
+            git add encheres.json
+            git diff --cached --quiet && break
+            git commit -qm "Lots aux enchères"
+            git push -q origin resultats && break
+            sleep 5
+          done
