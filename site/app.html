@@ -18,6 +18,7 @@
 <nav>
 <a href="#" id="onglet-recherche" class="actif">Recherche</a>
 <a href="#moment" id="onglet-moment">Affaires du moment</a>
+<a href="#encheres" id="onglet-encheres">Enchères</a>
 </nav>
 </div>
 <button type="button" class="lien" id="ouvrir-cle">Clé d’accès</button>
@@ -102,6 +103,46 @@
 </div>
 <div class="grille" id="cartes-moment"></div>
 <p class="vide carte" id="vide" hidden>Aucune affaire ne correspond à ces critères.</p>
+</main>
+</div>
+
+<!-- Conseil d'enchère sur un lot -->
+<div id="vue-encheres" class="page" hidden>
+<form class="filtres" id="form-enchere">
+<h2>Lot aux enchères</h2>
+<div class="champ"><label for="e-type">Type de véhicule</label><select id="e-type"><option value="voiture">Voiture</option><option value="utilitaire">Utilitaire</option><option value="moto">Moto</option></select></div>
+<div class="champ"><label for="e-marque">Marque</label><select id="e-marque"></select></div>
+<div class="champ"><label for="e-modele">Modèle</label><select id="e-modele" disabled></select></div>
+<div class="champ"><label for="e-version">Version (facultatif)</label><input id="e-version" placeholder="ex. 1.5 BlueHDi 130 GT Line"></div>
+<div class="deux">
+<div class="champ"><label for="e-annee">Mise en circulation</label><input id="e-annee" inputmode="numeric" placeholder="année" required></div>
+<div class="champ"><label for="e-km">Kilométrage</label><input id="e-km" inputmode="numeric" placeholder="km" required></div>
+</div>
+<div class="deux">
+<div class="champ"><label for="e-carburant">Carburant</label><select id="e-carburant"><option value="">Non précisé</option><option value="essence">Essence</option><option value="diesel">Diesel</option><option value="hybride">Hybride</option><option value="electrique">Électrique</option><option value="gaz">GPL / GNV</option></select></div>
+<div class="champ"><label for="e-boite">Boîte</label><select id="e-boite"><option value="">Non précisée</option><option value="automatique">Automatique</option><option value="manuelle">Manuelle</option></select></div>
+</div>
+<div class="champ"><label for="e-tva">Régime de TVA du lot</label><select id="e-tva"><option value="marge">TVA sur marge (vendeur particulier ou régime de la marge)</option><option value="recuperable">TVA récupérable (vendeur société, ex. retour de location)</option></select></div>
+<div class="champ"><label for="e-marge">Marge nette visée HT</label><input id="e-marge" inputmode="numeric" value="2000"></div>
+<h2 style="font-size: 15px; margin-top: 8px">Frais de la salle (HT)</h2>
+<div class="deux">
+<div class="champ"><label for="e-frais-pct">Frais acheteur %</label><input id="e-frais-pct" inputmode="decimal" value="12"></div>
+<div class="champ"><label for="e-frais-fixes">Frais fixes / lot</label><input id="e-frais-fixes" inputmode="numeric" value="250"></div>
+</div>
+<div class="deux">
+<div class="champ"><label for="e-transport">Transport</label><input id="e-transport" inputmode="numeric" value="250"></div>
+<div class="champ"><label for="e-preparation">Remise en état</label><input id="e-preparation" inputmode="numeric" value="0"></div>
+</div>
+<button class="btn noir" type="submit" id="lancer-enchere">Calculer l’enchère max</button>
+<p class="note">Reportez les frais acheteur indiqués dans les conditions de vente de la salle (Alcopa, Interenchères, VPauto…). La revente est estimée sur les annonces françaises du même modèle : comptez environ 1 minute.</p>
+</form>
+<main class="liste">
+<div id="etat-enchere" class="carte etat" hidden></div>
+<div id="conseil"></div>
+<div id="accueil-enchere" class="carte" style="padding: 32px; display: flex; flex-direction: column; gap: 12px">
+<h1 class="display" style="font-size: 28px">Jusqu’où enchérir ?</h1>
+<p class="muted" style="font-size: 15px; line-height: 1.6">Décrivez le lot repéré dans le catalogue de la vente. Carbitrage estime son prix de revente en France et vous donne l’enchère maximale (prix d’adjudication HT) qui vous garantit la marge visée, frais de salle, transport et TVA compris.</p>
+</div>
 </main>
 </div>
 

@@ -23,12 +23,19 @@ def main() -> None:
 
     jour = date.today()
     try:
-        c = CriteresRecherche.depuis_dict(json.loads(args.criteres))
-        resultat = lancer(c, charger_pour_date(DOSSIER_PARAMETRES, jour), jour, collecter)
+        d = json.loads(args.criteres)
+        if d.get("mode") == "enchere":  # conseil d'enchère sur un lot décrit par le marchand
+            from ..enchere import Lot, conseiller
+            resultat = {**conseiller(Lot.depuis_dict(d), jour, collecter), "resultats": []}
+        else:
+            c = CriteresRecherche.depuis_dict(d)
+            resultat = lancer(c, charger_pour_date(DOSSIER_PARAMETRES, jour), jour, collecter)
     except (ValueError, json.JSONDecodeError) as erreur:
         resultat = {"erreur": str(erreur), "resultats": []}
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
     args.sortie.write_text(json.dumps(resultat, ensure_ascii=False) + "\n", encoding="utf-8")
+    if resultat.get("mode") == "enchere":
+        print(f"enchère max prudente {resultat['enchere_max_prudente']} €, probable {resultat['enchere_max_probable']} €")
     print(f"{len(resultat['resultats'])} annonces, {resultat.get('chiffrees', 0)} chiffrées -> {args.sortie}")
 
 

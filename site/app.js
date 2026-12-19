@@ -177,7 +177,7 @@ function historique() {
   if (!h.length) return $("historique").replaceChildren();
   $("historique").replaceChildren(el("p", { class: "muted", style: "font-size: 13px; margin-top: 8px", text: "Recherches récentes" }),
     el("div", { class: "historique" }, h.slice(0, 8).map((r) =>
-      el("button", { type: "button", class: "btn", onclick: () => suivre(r.id, r.titre), text: r.titre }))));
+      el("button", { type: "button", class: "btn", onclick: () => suivre(r.id, r.titre, r.enchere), text: r.titre }))));
 }
 
 async function lancer(e) {
@@ -222,7 +222,8 @@ async function lancer(e) {
   $("lancer").disabled = false;
 }
 
-async function suivre(id, titre) {
+async function suivre(id, titre, enchere = false) {
+  if (enchere) return suivreEnchere(id, titre);
   location.hash = "";
   $("accueil-recherche").hidden = true;
   $("entete-resultats").hidden = true;
@@ -236,6 +237,7 @@ async function suivre(id, titre) {
       const resultat = await r.json();
       if (resultat.erreur) { etat(resultat.erreur, [], true); return; }
       etat("");
+      if (resultat.mode === "enchere") { location.hash = "#encheres"; afficherConseil(resultat, titre); return; }
       afficherResultat(resultat, titre);
       return;
     }
@@ -266,6 +268,127 @@ function dessinerResultats() {
   const liste = resultatCourant.resultats.filter((a) => voir === "toutes" || (a.marge_ht != null && (voir === "chiffrees" || !a.a_verifier)));
   const vide = voir === "fiables" ? "Aucune affaire fiable : affichez « Chiffrées » pour voir celles à vérifier." : "Aucune annonce chiffrée : affichez « Toutes ».";
   $("cartes").replaceChildren(...(liste.length ? liste.slice(0, 200).map(carte) : [el("p", { class: "vide carte", text: vide })]));
+}
+
+// ---------- Conseil d'enchère ----------
+
+function etatEnchere(texte, enfants = [], erreur = false) {
+  $("etat-enchere").hidden = !texte;
+  $("etat-enchere").className = "carte etat" + (erreur ? " erreur" : "");
+  $("etat-enchere").replaceChildren(texte ? el("p", { text: texte }) : "", ...enfants);
+}
+
+function remplirMarquesEnchere() {
+  const marques = marquesDuType($("e-type").value).slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  $("e-marque").replaceChildren(el("option", { value: "", text: "Choisissez une marque" }),
+    ...marques.map((m) => el("option", { value: m.id, text: m.nom })));
+  remplirModelesEnchere();
+}
+
+function remplirModelesEnchere() {
+  const m = marquesDuType($("e-type").value).find((x) => String(x.id) === $("e-marque").value);
+  $("e-modele").disabled = !m;
+  $("e-modele").replaceChildren(el("option", { value: "", text: m ? "Choisissez un modèle" : "Choisissez d’abord la marque" }),
+    ...(m ? m.modeles.map((x) => el("option", { value: x.id, text: x.nom })) : []));
+}
+
+async function lancerEnchere(e) {
+  e.preventDefault();
+  if (!cle()) { $("dialogue-cle").showModal(); return; }
+  const m = marquesDuType($("e-type").value).find((x) => String(x.id) === $("e-marque").value);
+  const mod = m && m.modeles.find((x) => String(x.id) === $("e-modele").value);
+  if (!mod) { etatEnchere("Choisissez la marque et le modèle du lot.", [], true); return; }
+  const annee = entier($("e-annee").value), km = entier($("e-km").value);
+  if (!annee || km == null) { etatEnchere("Indiquez l’année de mise en circulation et le kilométrage.", [], true); return; }
+  const criteres = {
+    mode: "enchere", categorie: $("e-type").value, id_marque: m.id, id_modele: mod.id, marque: m.nom, modele: mod.nom,
+    version: $("e-version").value.trim(), annee, km, carburant: $("e-carburant").value || null, boite: $("e-boite").value || null,
+    tva: $("e-tva").value, marge_visee: $("e-marge").value, frais_pct: $("e-frais-pct").value, frais_fixes: $("e-frais-fixes").value,
+    transport: $("e-transport").value, preparation: $("e-preparation").value,
+  };
+  const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  const titre = `Enchère · ${m.nom} ${mod.nom} ${annee} · ${km.toLocaleString("fr-FR")} km`;
+  $("lancer-enchere").disabled = true;
+  try {
+    const r = await fetch(`${API}/actions/workflows/recherche.yml/dispatches`, {
+      method: "POST", headers: entetes(),
+      body: JSON.stringify({ ref: BRANCHE_CODE, inputs: { id, criteres: JSON.stringify(criteres) } }),
+    });
+    if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error("La clé d’accès est refusée par GitHub : vérifiez-la (bouton « Clé d’accès » en haut).");
+    if (!r.ok) throw new Error("GitHub n’a pas accepté le calcul (" + r.status + ").");
+  } catch (err) {
+    $("lancer-enchere").disabled = false;
+    etatEnchere(err.message, [], true);
+    return;
+  }
+  const h = JSON.parse(localStorage.getItem("carbitrage-historique") || "[]");
+  localStorage.setItem("carbitrage-historique", JSON.stringify([{ id, titre, enchere: true }, ...h].slice(0, 20)));
+  await suivreEnchere(id, titre);
+  $("lancer-enchere").disabled = false;
+}
+
+async function suivreEnchere(id, titre) {
+  location.hash = "#encheres";
+  $("accueil-enchere").hidden = true;
+  $("conseil").replaceChildren();
+  const debut = Date.now();
+  for (let tour = 0; tour < 200; tour++) {
+    const s = Math.round((Date.now() - debut) / 1000);
+    etatEnchere(`Estimation « ${titre} » en cours sur GitHub… ${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`, [el("div", { class: "barre-progres" })]);
+    const r = await fetch(`${API}/contents/r/${id}.json?ref=resultats`, { headers: { ...entetes(), Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+    if (r.ok) {
+      const resultat = await r.json();
+      if (resultat.erreur) { etatEnchere(resultat.erreur, [], true); return; }
+      etatEnchere("");
+      afficherConseil(resultat, titre);
+      return;
+    }
+    if (tour % 4 === 3) {
+      const runs = await fetch(`${API}/actions/workflows/recherche.yml/runs?per_page=20`, { headers: entetes(), cache: "no-store" }).then((x) => x.ok ? x.json() : null).catch(() => null);
+      const run = runs && runs.workflow_runs.find((w) => w.display_title === "Recherche " + id);
+      if (run && run.status === "completed" && run.conclusion !== "success") {
+        etatEnchere("Le calcul a échoué sur GitHub.", [el("a", { href: run.html_url, target: "_blank", rel: "noopener", text: "Voir le détail ↗" })], true);
+        return;
+      }
+    }
+    await attendre(5000);
+  }
+  etatEnchere("Le calcul prend trop de temps. Réessayez depuis « Recherches récentes ».", [], true);
+}
+
+function afficherConseil(r, titre) {
+  $("accueil-enchere").hidden = true;
+  const l = r.lot, f = l.frais, rv = r.revente, mp = r.marges_a_la_prudente;
+  const tvaMarge = l.tva_sur_marge;
+  const precision = { fine: "fine", moyenne: "moyenne", large: "large : prudence" }[rv.precision] || rv.precision;
+  const bloc = (libelle, valeur, detail, fort) => el("div", { class: "carte", style: "padding: 20px; display: flex; flex-direction: column; gap: 6px" + (fort ? "; border: 2px solid var(--marge)" : "") },
+    el("span", { class: "muted", style: "font-size: 13px", text: libelle }),
+    el("span", { class: "display num", style: `font-size: ${fort ? 36 : 26}px` + (fort ? "; color: var(--marge)" : ""), text: valeur }),
+    detail ? el("span", { class: "muted", style: "font-size: 13px; line-height: 1.5", text: detail }) : null);
+  const conseil = r.enchere_max_prudente > 0
+    ? `Ne dépassez pas ${eur(r.enchere_max_prudente)} HT d’adjudication : même si la revente se fait au bas de la fourchette, vous gardez au moins ${eur(l.marge_visee)} HT de marge.`
+    : `Avec ces frais, la marge visée de ${eur(l.marge_visee)} HT n’est pas atteignable sur ce lot : passez votre tour ou baissez la marge visée.`;
+  $("conseil").replaceChildren(el("div", { style: "display: flex; flex-direction: column; gap: 20px" },
+    el("div", { style: "display: flex; flex-direction: column; gap: 8px" },
+      el("h1", { class: "display", text: titre }),
+      el("p", { class: "muted", style: "font-size: 14px", text: (tvaMarge ? "Lot en TVA sur marge" : "Lot à TVA récupérable") + ` · frais acheteur ${String(+(f.pourcentage * 100).toFixed(2)).replace(".", ",")} % + ${eur(f.fixes)} · transport ${eur(f.transport)}` + (f.preparation ? ` · remise en état ${eur(f.preparation)}` : "") })),
+    el("div", { class: "grille" },
+      bloc("Enchère max conseillée (HT)", eur(r.enchere_max_prudente), "Prix d’adjudication à ne pas dépasser, frais de salle en plus.", true),
+      bloc("Enchère max si revente au prix probable", eur(r.enchere_max_probable), "Plus risqué : suppose une revente au milieu de la fourchette."),
+      bloc("Revente estimée en France (TTC)", eur(rv.prix), `Fourchette ${eur(rv.bas)} – ${eur(rv.haut)} · précision ${precision} · ${rv.references} annonces françaises` + (rv.ventes_calage ? ` · calée sur ${rv.ventes_calage} ventes réelles` : ""))),
+    el("p", { class: "carte", style: "padding: 16px 20px; font-size: 15px; line-height: 1.6", text: conseil }),
+    r.enchere_max_prudente > 0 ? tableF(`Si vous l’emportez à ${eur(r.enchere_max_prudente)}`, [
+      ligneF("Adjudication", r.enchere_max_prudente, null),
+      ligneF("Frais acheteur", r.enchere_max_prudente * f.pourcentage + f.fixes, null, "TVA sur les frais récupérable"),
+      ligneF("Transport et remise en état", f.transport + f.preparation, null),
+    ], r.cout_a_la_prudente, "Coût de revient HT", false, ["Montant", ""]) : null,
+    r.enchere_max_prudente > 0 ? el("div", { class: "grille" },
+      bloc("Marge si revente au bas de la fourchette", eur(mp.bas), eur(rv.bas) + " TTC"),
+      bloc("Marge si revente au prix probable", eur(mp.prix), eur(rv.prix) + " TTC"),
+      bloc("Marge si revente au haut de la fourchette", eur(mp.haut), eur(rv.haut) + " TTC")) : null,
+    el("p", { class: "note", text: tvaMarge
+      ? "TVA sur marge : TVA due sur (revente − adjudication). Par prudence, les frais acheteur ne sont pas ajoutés à la base d’achat. Carte grise refacturée au client."
+      : "TVA récupérable : la salle facture la TVA sur l’adjudication et les frais, vous la déduisez ; TVA à 20 % sur le prix total à la revente. Carte grise refacturée au client." })));
 }
 
 // ---------- Affaires du moment ----------
@@ -420,12 +543,15 @@ function route() {
   const tous = [...(resultatCourant ? resultatCourant.resultats : []), ...moment.affaires];
   const a = m && tous.find((x) => x.id === m[1] && x.marge_ht != null);
   const vueMoment = !a && h === "#moment";
+  const vueEncheres = !a && h === "#encheres";
   if (!m) derniereVue = h || "#";
   $("vue-fiche").hidden = !a;
-  $("vue-recherche").hidden = !!a || vueMoment;
+  $("vue-recherche").hidden = !!a || vueMoment || vueEncheres;
   $("vue-moment").hidden = !vueMoment;
-  $("onglet-recherche").className = !vueMoment ? "actif" : "";
+  $("vue-encheres").hidden = !vueEncheres;
+  $("onglet-recherche").className = !vueMoment && !vueEncheres ? "actif" : "";
   $("onglet-moment").className = vueMoment ? "actif" : "";
+  $("onglet-encheres").className = vueEncheres ? "actif" : "";
   if (a) { afficherFiche(a, derniereVue); window.scrollTo(0, 0); }
 }
 
@@ -436,6 +562,7 @@ async function chargerCatalogue() {
   } catch (e) { /* le formulaire restera vide : message ci-dessous */ }
   if (!catalogue.origines.length) etat("La liste des marques n’a pas pu être chargée. Rechargez la page.", [], true);
   remplirOrigines();
+  remplirMarquesEnchere();
 }
 
 async function demarrer() {
@@ -445,6 +572,9 @@ async function demarrer() {
   $("r-origine").addEventListener("change", remplirMarques);
   $("r-marque").addEventListener("change", remplirModeles);
   $("form-recherche").addEventListener("submit", lancer);
+  $("e-type").addEventListener("change", remplirMarquesEnchere);
+  $("e-marque").addEventListener("change", remplirModelesEnchere);
+  $("form-enchere").addEventListener("submit", lancerEnchere);
   for (const b of document.querySelectorAll("[data-voir]")) b.addEventListener("click", () => {
     voir = b.dataset.voir;
     for (const x of document.querySelectorAll("[data-voir]")) x.setAttribute("aria-pressed", String(x === b));
