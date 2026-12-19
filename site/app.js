@@ -449,11 +449,14 @@ function afficherLots() {
   $("cartes-lots").replaceChildren(...liste.slice(0, 150).map(([l]) => carteLot(l)));
 }
 
+const aVenir = (l) => !l.date_vente || l.date_vente >= new Date().toISOString().slice(0, 10);
+
 async function chargerLots() {
   try {
     let r = await fetch(`https://raw.githubusercontent.com/${DEPOT}/resultats/encheres.json`, { cache: "no-store" }).catch(() => null);
     if (!r || !r.ok || location.hostname === "localhost") r = await fetch("data/encheres.json", { cache: "no-store" });
     if (r.ok) salle = await r.json();
+    salle.lots = salle.lots.filter(aVenir);  // ventes déjà passées retirées
   } catch (e) { /* liste vide */ }
   afficherLots();
 }
