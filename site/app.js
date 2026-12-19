@@ -22,7 +22,7 @@ const origineDe = (nom) => {
 };
 const nomOrigine = (id) => (catalogue.origines.find((o) => o.id === id) || {}).nom || "";
 const REGIMES = {
-  recuperable: ["TVA récupérable", "Achat intracommunautaire entre pros, en HT. TVA à 20 % sur le prix total à la revente."],
+  recuperable: ["TVA récupérable", "Achat intracommunautaire entre pros : le vendeur facture HT (livraison exonérée), vous autoliquidez la TVA française, due et déductible sur la même déclaration. À la revente, TVA à 20 % sur le prix total."],
   marge: ["TVA sur marge", "Pas de TVA récupérable à l’achat (particulier ou pro sous régime de la marge). TVA due sur la seule marge à la revente."],
   neuf_fiscal: ["Neuf au sens fiscal", "Moins de 6 mois ou moins de 6 000 km : TVA due en France sur le prix total, même acheté à un particulier."],
   import: ["Import hors UE", "Droits de douane et TVA à l’import, TVA à 20 % sur le prix total à la revente."],
@@ -74,8 +74,12 @@ function carte(a) {
         el("b", { text: nomCourt(a) }),
         el("small", { class: "muted", text: `${moisAn(a.immat)} · ${a.km.toLocaleString("fr-FR")} km${a.energie ? " · " + a.energie : ""}` })),
       el("div", { class: "chiffres" },
-        el("div", {}, el("span", { class: "muted", text: "Prix annonce" }), el("b", { class: "num", text: eur(a.prix_annonce) })),
-        el("div", {}, el("span", { class: "muted", text: "Revente FR" }), el("b", { class: "num", text: chiffree ? eur(a.revente_ttc) : "–" }))),
+        el("div", {}, el("span", { class: "muted", text: chiffree ? "Achat HT" : "Prix annonce" }),
+          el("b", { class: "num", text: eur(chiffree ? a.achat_ht : a.prix_annonce) }),
+          chiffree && a.achat_ht !== a.prix_annonce ? el("small", { class: "muted num", text: `annonce ${eur(a.prix_annonce)} TTC` }) : null),
+        el("div", {}, el("span", { class: "muted", text: "Revente FR HT" }),
+          el("b", { class: "num", text: chiffree ? eur(a.revente_ht) : "–" }),
+          chiffree ? el("small", { class: "muted num", text: `${eur(a.revente_ttc)} TTC` }) : null)),
       el("div", { class: "pied" },
         chiffree
           ? el("div", { style: "display: flex; flex-direction: column; gap: 2px" },
@@ -299,11 +303,11 @@ function ligneF(libelle, ht, ttc, detail) {
     el("td", { class: "d ttc num", text: ttc == null ? "" : eur(ttc, 2) }));
 }
 
-function tableF(titre, lignes, total, totalLibelle, couleur) {
+function tableF(titre, lignes, total, totalLibelle, couleur, colonnes = ["HT", "TTC"]) {
   return el("div", {}, el("h2", { text: titre }),
     el("table", { class: "f" },
       el("thead", {}, el("tr", {}, el("th", { scope: "col", style: "width: 60%", text: "Poste" }),
-        el("th", { scope: "col", class: "d", style: "width: 20%", text: "HT" }), el("th", { scope: "col", class: "d ttc", style: "width: 20%", text: "TTC" }))),
+        el("th", { scope: "col", class: "d", style: "width: 20%", text: colonnes[0] }), el("th", { scope: "col", class: "d ttc", style: "width: 20%", text: colonnes[1] }))),
       el("tbody", {}, lignes),
       el("tfoot", {}, el("tr", {}, el("th", { scope: "row", text: totalLibelle }),
         el("td", { class: "d num", style: couleur ? `color: ${total > 0 ? "var(--marge)" : "var(--negatif)"}` : null, text: eur(total, 2) }), el("td", {})))));
@@ -314,18 +318,27 @@ function afficherFiche(a, retour) {
   const regime = REGIMES[a.regime] || [a.regime, ""];
   const pct = a.revente_ht ? Math.round((a.marge_ht / a.revente_ht) * 100) : null;
   const caract = [moisAn(a.immat), a.km.toLocaleString("fr-FR") + " km", a.energie, a.boite, a.kw ? a.kw + " kW" : null].filter(Boolean).join(" · ");
-  const achatDetail = a.regime === "recuperable" ? "TVA du pays retirée" : a.regime === "marge" ? "pas de TVA récupérable" : null;
+  const tauxFR = a.revente_ht && a.regime !== "marge" ? a.tva_due / a.revente_ht : 0.2;
+  const intraUE = a.regime === "recuperable" && a.pays !== "FR";
+  const tauxPays = intraUE && a.achat_ht ? Math.round((a.prix_annonce / a.achat_ht - 1) * 1000) / 10 : null;
+  const pctFR = Math.round(tauxFR * 100);
+  const achatDetail = intraUE ? `facturé HT par le vendeur · annonce ${eur(a.prix_annonce)} TTC, TVA ${({ DE: "allemande", BE: "belge", NL: "néerlandaise", IT: "italienne", AT: "autrichienne", ES: "espagnole", LU: "luxembourgeoise" })[a.pays] || "du pays"} ${String(tauxPays).replace(".", ",")} % retirée`
+    : a.regime === "marge" ? "prix payé, pas de TVA récupérable" : null;
   const cout = tableF("Coût de revient", [
-    ligneF("Achat", a.achat_ht, a.regime === "recuperable" ? a.prix_annonce : null, achatDetail),
+    ligneF("Achat HT", a.achat_ht, null, achatDetail),
+    intraUE ? ligneF(`Autoliquidation TVA ${pctFR} %`, 0, null,
+      `${eur(a.achat_ht * tauxFR, 2)} due et déductible sur la même déclaration`) : null,
     ligneF(`Transport ${pays} → France`, a.transport_ht, a.transport_ht * 1.2),
     ligneF("Documents", a.documents_ht, a.documents_ht * 1.2),
     ligneF("Douane", a.douane, null, a.regime !== "import" ? "achat UE" : null),
   ], a.cout_revient_ht, "Total");
   const revente = tableF("Revente en France", [
-    ligneF("Prix de revente estimé", a.revente_ht, a.revente_ttc),
-    ligneF("TVA due à la revente", a.tva_due, null),
-    ligneF("Coût de revient", "− " + eur(a.cout_revient_ht, 2), null),
-  ], a.marge_ht, "Marge nette", true);
+    ligneF("Prix de revente estimé TTC", a.revente_ttc, null),
+    ligneF(a.regime === "marge" ? "TVA sur la marge" : `TVA collectée ${pctFR} %`, "− " + eur(a.tva_due, 2), null,
+      a.regime === "marge" ? "calculée sur (revente TTC − achat)" : "sur le prix total"),
+    ligneF("Prix de revente HT", a.revente_ht, null),
+    ligneF("Coût de revient HT", "− " + eur(a.cout_revient_ht, 2), null),
+  ], a.marge_ht, "Marge nette HT", true, ["Montant", ""]);
 
   $("vue-fiche").replaceChildren(el("div", { class: "fiche" },
     el("a", { href: retour, class: "muted", style: "font-size: 14px; text-decoration: none", text: "← Retour aux résultats" }),
