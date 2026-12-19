@@ -33,7 +33,17 @@ jobs:
       - name: Taux de change BCE
         run: |
           PYTHONPATH=src python -m carbitrage.mise_a_jour taux || echo "Taux BCE indisponibles, barème conservé"
+      - name: Ventes observées (calage de la cote)
+        run: |
+          mkdir -p /tmp/suivi
+          if git fetch -q origin donnees && git show origin/donnees:suivi/retirees.json > /tmp/suivi/retirees.json; then
+            echo "Ventes observées chargées"
+          else
+            rm -f /tmp/suivi/retirees.json; echo "Pas encore de ventes observées"
+          fi
       - name: Collecte et chiffrage
+        env:
+          CARBITRAGE_SUIVI: /tmp/suivi
         run: PYTHONPATH=src python -m carbitrage.export --sortie /tmp/affaires.json
       - name: Enregistrer les affaires
         run: |

@@ -122,3 +122,21 @@ Pour voir le site en local : `python -m carbitrage.export`, puis
 - Droits de douane selon l'origine du véhicule (accords préférentiels).
 - Confirmer les adresses des pages officielles surveillées.
 - Planifier les mises à jour sur le serveur (file de tâches).
+
+## Fiabilité du prix de revente
+
+**Cote par modèle** (`src/carbitrage/collecte/cote.py`) : pour chaque modèle,
+le prix des annonces françaises est expliqué par l'âge, le kilométrage, la
+puissance, l'énergie, la boîte, le type de vendeur et les mots de la version.
+Mesure en validation croisée sur 2 036 annonces de 17 modèles : écart médian
+6,8 %, 8 prix réels sur 10 dans la fourchette affichée. Chaque affaire a une
+marge minimale et maximale probables ; elle est « à vérifier » si la marge
+minimale est négative.
+
+**Base des véhicules vendus** (`src/carbitrage/suivi/`, `suivi.json`,
+workflow « Suivi des ventes ») : chaque nuit, les annonces françaises les plus
+récentes de 20 modèles courants entrent dans la base, puis sont revérifiées au
+bout de 4, 10, 21, 45 et 90 jours. Une annonce retirée en moins de 30 jours est
+comptée comme vendue à son dernier prix. Dès 10 ventes rapides pour un modèle,
+la cote est calée sur ces ventes (`collecte/calage.py`). Données sur la
+branche `donnees`, dossier `suivi/`.

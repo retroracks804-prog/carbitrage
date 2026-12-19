@@ -1,0 +1,44 @@
+# Base des véhicules vendus : chaque jour, nouvelles annonces françaises suivies
+# et contrôle des anciennes. Données sur la branche « donnees » (dossier suivi/).
+name: Suivi des ventes
+
+on:
+  schedule:
+    - cron: "41 3 * * *"   # chaque nuit
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: suivi
+  cancel-in-progress: false
+
+jobs:
+  suivi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Préparer la base
+        run: |
+          git fetch -q origin donnees || true
+          if git rev-parse -q --verify origin/donnees >/dev/null; then
+            git worktree add -q -B donnees /tmp/donnees origin/donnees
+          else
+            git worktree add -q --orphan -b donnees /tmp/donnees
+          fi
+      - name: Suivi
+        run: PYTHONPATH=src python -m carbitrage.suivi --dossier /tmp/donnees/suivi
+      - name: Enregistrer
+        working-directory: /tmp/donnees
+        run: |
+          git config user.name "carbitrage-bot"
+          git config user.email "carbitrage-bot@users.noreply.github.com"
+          git add suivi
+          git diff --cached --quiet && exit 0
+          git commit -qm "Suivi des ventes du $(date -u +%F)"
+          git push -q origin donnees

@@ -22,6 +22,7 @@ class Estimation:
     bas: Decimal  # 1er quartile
     haut: Decimal  # 3e quartile
     precision: str = "large"  # "fine", "moyenne" ou "large"
+    ventes: int = 0  # ventes réelles observées ayant servi à caler la cote
 
 
 def _norme(texte: str) -> str:

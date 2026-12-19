@@ -83,6 +83,7 @@ def affaire_vers_dict(af: Affaire, libelle: str) -> dict:
         "prix_client_ttc": _n(f.prix_client_ttc),
         "precision": e.precision,
         "comparables": e.nb_comparables,
+        "ventes_calage": e.ventes,
         "revente_bas": _n(e.bas),
         "marge_min_ht": _n(af.marge_min),
         "marge_max_ht": _n(af.marge_max),

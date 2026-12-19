@@ -379,7 +379,7 @@ function afficherFiche(a, retour) {
           el("span", { class: "display", style: "font-size: 22px", text: regime[0] }), el("p", { text: regime[1] })),
         el("div", { class: "carte bloc" }, el("span", { class: "titre", text: `Revente estimée · précision ${a.precision}` }),
           el("p", { text: a.comparables >= 20
-            ? `Cote calculée sur ${a.comparables} annonces françaises du modèle, selon l’âge, le kilométrage, la puissance, l’énergie, la boîte et la version, pour une vente par un professionnel. Fourchette probable : ${eur(a.revente_bas)} à ${eur(a.revente_haut)} TTC (8 prix réels sur 10 tombent dedans).`
+            ? `Cote calculée sur ${a.comparables} annonces françaises du modèle, selon l’âge, le kilométrage, la puissance, l’énergie, la boîte et la version, pour une vente par un professionnel${a.ventes_calage ? `, puis calée sur ${a.ventes_calage} ventes réelles observées en France` : ""}. Fourchette probable : ${eur(a.revente_bas)} à ${eur(a.revente_haut)} TTC (8 prix réels sur 10 tombent dedans).`
             : `Médiane de ${a.comparables} annonces françaises du même modèle (${a.precision === "fine" ? "puissance ±10 %, même boîte, même finition" : a.precision === "moyenne" ? "puissance ±20 %, même boîte" : "même énergie, sans distinction de version"}, année ±1, kilométrage proche). Fourchette : ${eur(a.revente_bas)} à ${eur(a.revente_haut)} TTC.` })),
         el("div", { class: "carte bloc", style: "gap: 14px" }, el("span", { class: "titre", text: "Refacturé au client · hors TVA" }),
           el("div", { class: "ligne" }, el("span", { class: "muted", text: "Carte grise" }), el("span", { class: "num", text: eur(a.carte_grise, 2) })),

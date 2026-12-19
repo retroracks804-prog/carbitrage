@@ -54,11 +54,13 @@ class Criteres:
     id_modele: int | None = None
     carburant: str | None = None  # codes AutoScout24 : B essence, D diesel, E électrique, 2,3 hybrides, L,C gaz
     boite: str | None = None  # A automatique, M manuelle
+    plus_recentes: bool = False  # annonces publiées le plus récemment d'abord
 
 
 def url_recherche(pays: str, c: Criteres, page: int = 1) -> str:
     chemin = "/".join(x for x in (CHEMINS[c.categorie], c.marque, c.modele) if x)
-    params: dict[str, Any] = {"cy": CODE_PAYS[pays], "sort": "standard", "desc": "0", "page": page,
+    params: dict[str, Any] = {"cy": CODE_PAYS[pays], "sort": "age" if c.plus_recentes else "standard",
+                              "desc": "1" if c.plus_recentes else "0", "page": page,
                               "damaged_listing": "exclude"}
     if c.categorie == "voiture":
         params["atype"] = "C"

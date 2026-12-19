@@ -29,10 +29,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: Ventes observées (calage de la cote)
+        run: |
+          mkdir -p /tmp/suivi
+          if git fetch -q origin donnees && git show origin/donnees:suivi/retirees.json > /tmp/suivi/retirees.json; then
+            echo "Ventes observées chargées"
+          else
+            rm -f /tmp/suivi/retirees.json; echo "Pas encore de ventes observées"
+          fi
       - name: Recherche
         env:
           ID: ${{ inputs.id }}
           CRITERES: ${{ inputs.criteres }}
+          CARBITRAGE_SUIVI: /tmp/suivi
         run: PYTHONPATH=src python -m carbitrage.recherche --criteres "$CRITERES" --sortie "/tmp/$ID.json"
       - name: Enregistrer le résultat
         env:

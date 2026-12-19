@@ -1,0 +1,108 @@
+{
+ "_commentaire": "Modèles suivis chaque jour en France pour constituer la base des véhicules vendus (python -m carbitrage.suivi).",
+ "annee_min": 2015,
+ "pages": 1,
+ "controles_max": 2500,
+ "modeles": [
+  {
+   "libelle": "Renault Clio",
+   "id_marque": 60,
+   "id_modele": 1961
+  },
+  {
+   "libelle": "Renault Captur",
+   "id_marque": 60,
+   "id_modele": 20235
+  },
+  {
+   "libelle": "Renault Megane",
+   "id_marque": 60,
+   "id_modele": 1965
+  },
+  {
+   "libelle": "Peugeot 208",
+   "id_marque": 55,
+   "id_modele": 20057
+  },
+  {
+   "libelle": "Peugeot 2008",
+   "id_marque": 55,
+   "id_modele": 20237
+  },
+  {
+   "libelle": "Peugeot 3008",
+   "id_marque": 55,
+   "id_modele": 19217
+  },
+  {
+   "libelle": "Peugeot 308",
+   "id_marque": 55,
+   "id_modele": 19055
+  },
+  {
+   "libelle": "Citroën C3",
+   "id_marque": 21,
+   "id_modele": 18264
+  },
+  {
+   "libelle": "Dacia Sandero",
+   "id_marque": 16360,
+   "id_modele": 19129
+  },
+  {
+   "libelle": "Dacia Duster",
+   "id_marque": 16360,
+   "id_modele": 19264
+  },
+  {
+   "libelle": "Volkswagen Golf",
+   "id_marque": 74,
+   "id_modele": 2084
+  },
+  {
+   "libelle": "Volkswagen Polo",
+   "id_marque": 74,
+   "id_modele": 2090
+  },
+  {
+   "libelle": "Volkswagen Tiguan",
+   "id_marque": 74,
+   "id_modele": 19063
+  },
+  {
+   "libelle": "Toyota Yaris",
+   "id_marque": 70,
+   "id_modele": 15663
+  },
+  {
+   "libelle": "Tesla Model 3",
+   "id_marque": 51520,
+   "id_modele": 74665
+  },
+  {
+   "libelle": "Tesla Model Y",
+   "id_marque": 51520,
+   "id_modele": 75320
+  },
+  {
+   "libelle": "BMW X1",
+   "id_marque": 13,
+   "id_modele": 19242
+  },
+  {
+   "libelle": "Mercedes-Benz A 180",
+   "id_marque": 47,
+   "id_modele": 18486
+  },
+  {
+   "libelle": "Audi A3",
+   "id_marque": 9,
+   "id_modele": 1624
+  },
+  {
+   "libelle": "Ford Kuga",
+   "id_marque": 29,
+   "id_modele": 19072
+  }
+ ]
+}

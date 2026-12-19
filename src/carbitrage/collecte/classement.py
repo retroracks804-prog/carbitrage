@@ -8,6 +8,9 @@ from decimal import Decimal
 
 from ..marge import FicheMarge, Parametres, RegimeVendeur, TypeVendeur, Vehicule, calculer_marge
 from .annonce import Annonce
+from dataclasses import replace
+
+from . import calage
 from .cote import Cote, ajuster
 from .revente import Estimation, _norme, estimer_revente
 
@@ -82,6 +85,7 @@ def classer(
     for r in annonces_fr:
         par_modele.setdefault((_norme(r.marque), _norme(r.modele)), []).append(r)
     cotes: dict[tuple[str, str], Cote | None] = {}
+    facteurs: dict[tuple[str, str], tuple[float, int]] = {}
 
     def marge(a: Annonce, revente: Decimal) -> FicheMarge:
         return calculer_marge(vers_vehicule(a, revente, region), p, date_achat, taxes_refacturees=taxes_refacturees)
@@ -90,8 +94,14 @@ def classer(
         cle = (_norme(a.marque), _norme(a.modele))
         if cle not in cotes:
             cotes[cle] = ajuster(par_modele.get(cle, []), date_achat)
+            facteurs[cle] = calage.facteur(cotes[cle], cle) if cotes[cle] else (1.0, 0)
         cote = cotes[cle]
         estimation = cote.estimer(a) if cote else estimer_revente(a, annonces_fr)
+        f, n = facteurs[cle]
+        if estimation is not None and n >= calage.VENTES_MIN:
+            x = lambda v: Decimal(str(round(float(v) * f / 10) * 10))
+            estimation = replace(estimation, prix_ttc=x(estimation.prix_ttc), bas=x(estimation.bas),
+                                 haut=x(estimation.haut), ventes=n)
         if estimation is None:
             ecartees.append(Ecartee(a, "pas assez d'annonces françaises comparables pour estimer la revente"))
             continue

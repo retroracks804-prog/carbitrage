@@ -47,3 +47,33 @@ def test_fourchette_couvre_environ_8_prix_sur_10():
 
 def test_pas_de_cote_sans_assez_d_annonces():
     assert ajuster(marche(10), JOUR) is None
+
+
+def test_calage_sur_les_ventes_rapides():
+    from carbitrage.collecte.calage import facteur
+    from carbitrage.suivi.base import vers_dict
+    cote = ajuster(marche(150), JOUR)
+    ventes = []
+    for a in marche(30, graine=3):  # vendues 5 % sous le prix affiché moyen
+        d = vers_dict(a, JOUR)
+        d["prix"] = round(float(cote.estimer(a, pro=a.vendeur_pro).prix_ttc) * 0.95)
+        ventes.append(d)
+    f, n = facteur(cote, ("peugeot", "3008"), ventes)
+    assert n == 30 and abs(f - 0.95) < 0.01
+    assert facteur(cote, ("peugeot", "3008"), ventes[:5]) == (1.0, 5)  # trop peu de ventes : pas de calage
+
+
+def test_suivi_detecte_les_retraits(tmp_path):
+    from datetime import timedelta
+    from carbitrage.suivi import Suivi
+    s = Suivi.charger(tmp_path)
+    refs = marche(3)
+    assert s.ajouter(refs, JOUR) == 3 and s.ajouter(refs, JOUR) == 0
+    assert s.a_controler(JOUR + timedelta(days=3)) == []
+    dues = s.a_controler(JOUR + timedelta(days=4))
+    s.noter(dues[0], "retiree", None, None, JOUR + timedelta(days=4))
+    s.noter(dues[1], "en_ligne", 15000, "2026-12-18", JOUR + timedelta(days=4))
+    s.enregistrer()
+    s2 = Suivi.charger(tmp_path)
+    assert len(s2.actives) == 2 and s2.retirees[0]["jours_en_ligne"] == 4
+    assert s2.actives[dues[1]["id"]]["prix"] == 15000
