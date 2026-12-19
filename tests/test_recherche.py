@@ -41,6 +41,8 @@ def test_criteres_valides_et_nettoyes():
         ([60], 1961, ["BE"], 2020, None, "voiture", 2)
     f = CriteresRecherche.depuis_dict({"marques": [60], "carburant": "diesel", "boite": "automatique"})
     assert (f.carburant, f.boite) == ("diesel", "automatique")
+    assert CriteresRecherche.depuis_dict({"marques": [74], "carrosserie": "suv"}).carrosserie == "suv"
+    assert CriteresRecherche.depuis_dict({"marques": [74], "categorie": "moto", "carrosserie": "suv"}).carrosserie is None
     assert CriteresRecherche.depuis_dict({"marques": [60], "carburant": "kérosène"}).carburant is None
     origine = CriteresRecherche.depuis_dict({"marques": [29, 19, 38], "modele": 1961})
     assert origine.modele is None and origine.pages == 1  # un modèle n'a de sens que pour une seule marque

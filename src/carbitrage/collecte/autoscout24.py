@@ -54,6 +54,7 @@ class Criteres:
     id_modele: int | None = None
     carburant: str | None = None  # codes AutoScout24 : B essence, D diesel, E électrique, 2,3 hybrides, L,C gaz
     boite: str | None = None  # A automatique, M manuelle
+    carrosserie: str | None = None  # codes AutoScout24, ex. "4" SUV, "5" break, "1" citadine
     plus_recentes: bool = False  # annonces publiées le plus récemment d'abord
 
 
@@ -68,6 +69,8 @@ def url_recherche(pays: str, c: Criteres, page: int = 1) -> str:
         params["fuel"] = c.carburant
     if c.boite:
         params["gear"] = c.boite
+    if c.carrosserie:
+        params["body"] = c.carrosserie
     if c.id_marque:
         params["mmmv"] = f"{c.id_marque}|{c.id_modele or ''}||"
     if c.prix_min:

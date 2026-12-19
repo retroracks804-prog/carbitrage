@@ -27,6 +27,12 @@ def slug(texte: str) -> str:
 MARQUES_MAX = 25
 CARBURANTS = {"essence": "B", "diesel": "D", "hybride": "2,3", "electrique": "E", "gaz": "L,C"}
 BOITES = {"automatique": "A", "manuelle": "M"}
+CARROSSERIES = {
+    "voiture": {"citadine": "1", "berline": "6", "break": "5", "suv": "4", "monospace": "12", "coupe": "3",
+                "cabriolet": "2"},
+    "utilitaire": {"fourgon": "204,315", "minibus": "12,318", "benne": "316,307", "plateau": "320,321",
+                   "frigorifique": "310"},
+}
 
 
 @dataclass
@@ -43,6 +49,7 @@ class CriteresRecherche:
     pages: int = 2
     carburant: str | None = None  # clé de CARBURANTS
     boite: str | None = None  # clé de BOITES
+    carrosserie: str | None = None  # clé de CARROSSERIES[categorie]
 
     @classmethod
     def depuis_dict(cls, d: dict) -> "CriteresRecherche":
@@ -58,7 +65,8 @@ class CriteresRecherche:
                    prix_max=entier(d.get("prix_max")), km_max=entier(d.get("km_max")),
                    annee_min=entier(d.get("annee_min")), pages=pages,
                    carburant=d.get("carburant") if d.get("carburant") in CARBURANTS else None,
-                   boite=d.get("boite") if d.get("boite") in BOITES else None)
+                   boite=d.get("boite") if d.get("boite") in BOITES else None,
+                   carrosserie=d.get("carrosserie") if d.get("carrosserie") in CARROSSERIES.get(categorie, {}) else None)
 
 
 def lancer(
@@ -71,7 +79,8 @@ def lancer(
 ) -> dict:
     debut = datetime.now(timezone.utc)
     annonces, vues = [], set()
-    filtres = {"carburant": CARBURANTS.get(c.carburant or ""), "boite": BOITES.get(c.boite or "")}
+    filtres = {"carburant": CARBURANTS.get(c.carburant or ""), "boite": BOITES.get(c.boite or ""),
+               "carrosserie": CARROSSERIES.get(c.categorie, {}).get(c.carrosserie or "")}
     for marque in c.marques:
         crit = autoscout24.Criteres(prix_max=c.prix_max, prix_min=1000, km_max=c.km_max, annee_min=c.annee_min,
                                     categorie=c.categorie, id_marque=marque, id_modele=c.modele, **filtres)

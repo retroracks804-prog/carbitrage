@@ -168,3 +168,4 @@ def test_vehicules_accidentes_ecartes():
 def test_url_carburant_et_boite():
     u = autoscout24.url_recherche("DE", autoscout24.Criteres(id_marque=60, carburant="2,3", boite="A"))
     assert "fuel=2%2C3" in u and "gear=A" in u
+    assert "body=4" in autoscout24.url_recherche("DE", autoscout24.Criteres(id_marque=74, carrosserie="4"))

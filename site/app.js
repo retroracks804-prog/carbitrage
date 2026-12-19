@@ -126,7 +126,21 @@ function marquesDuType(type, origine) {
   return (catalogue.categories[type] || []).filter((m) => !origine || m.origine === origine);
 }
 
+const CARROSSERIES = {
+  voiture: [["citadine", "Citadine"], ["berline", "Berline"], ["break", "Break"], ["suv", "SUV / 4x4 / pick-up"],
+    ["monospace", "Monospace / van"], ["coupe", "Coupé"], ["cabriolet", "Cabriolet"]],
+  utilitaire: [["fourgon", "Fourgon"], ["minibus", "Minibus / combi"], ["benne", "Benne"], ["plateau", "Plateau / plateau bâché"],
+    ["frigorifique", "Frigorifique"]],
+};
+
+function remplirCarrosseries() {
+  const liste = CARROSSERIES[$("r-type").value] || [];
+  $("champ-carrosserie").hidden = !liste.length;
+  $("r-carrosserie").replaceChildren(el("option", { value: "", text: "Toutes" }), ...liste.map(([v, t]) => el("option", { value: v, text: t })));
+}
+
 function remplirOrigines() {
+  remplirCarrosseries();
   const presentes = new Set(marquesDuType($("r-type").value).map((m) => m.origine));
   const avant = $("r-origine").value;
   $("r-origine").replaceChildren(el("option", { value: "", text: "Toutes les origines" }),
@@ -180,11 +194,13 @@ async function lancer(e) {
     categorie: type, marques: marques.slice(0, 25).map((m) => m.id), modele: modele ? modele.id : null, pays,
     annee_min: entier($("r-annee").value), km_max: entier($("r-km").value), prix_max: entier($("r-prix").value),
     carburant: $("r-carburant").value || null, boite: $("r-boite").value || null,
+    carrosserie: $("r-carrosserie").value || null,
   };
   const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
   const titre = (marques.length > 1 ? `${nomOrigine(origine)} · toutes marques`
     : [marques[0].nom, modele && modele.nom].filter(Boolean).join(" "))
-    + [$("r-carburant").value && $("r-carburant").selectedOptions[0].text.toLowerCase(), $("r-boite").value && "boîte " + $("r-boite").value]
+    + [$("r-carrosserie").value && $("r-carrosserie").selectedOptions[0].text,
+      $("r-carburant").value && $("r-carburant").selectedOptions[0].text.toLowerCase(), $("r-boite").value && "boîte " + $("r-boite").value]
       .filter(Boolean).map((x) => " · " + x).join("")
     + (criteres.annee_min ? " · " + criteres.annee_min + "+" : "");
   $("lancer").disabled = true;
