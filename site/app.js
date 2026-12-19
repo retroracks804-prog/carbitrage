@@ -9,11 +9,18 @@ const API = "https://api.github.com/repos/" + DEPOT;
 
 const PAYS = { DE: "Allemagne", BE: "Belgique", NL: "Pays-Bas", IT: "Italie", AT: "Autriche", ES: "Espagne", LU: "Luxembourg", FR: "France", CH: "Suisse" };
 const PAYS_ACHAT = ["DE", "BE", "NL", "IT", "AT", "ES", "LU"];
-const MARQUES = {
-  voiture: ["Abarth", "Alfa Romeo", "Audi", "BMW", "BYD", "Citroen", "Cupra", "Dacia", "DS Automobiles", "Fiat", "Ford", "Honda", "Hyundai", "Jaguar", "Jeep", "Kia", "Land Rover", "Lexus", "Maserati", "Mazda", "Mercedes-Benz", "MG", "MINI", "Mitsubishi", "Nissan", "Opel", "Peugeot", "Polestar", "Porsche", "Renault", "Seat", "Skoda", "Smart", "Suzuki", "Tesla", "Toyota", "Volkswagen", "Volvo"],
-  utilitaire: ["Citroen", "Fiat", "Ford", "Iveco", "Mercedes-Benz", "Nissan", "Opel", "Peugeot", "Renault", "Toyota", "Volkswagen"],
-  moto: ["Aprilia", "BMW", "Ducati", "Harley-Davidson", "Honda", "Kawasaki", "KTM", "Piaggio", "Royal Enfield", "Suzuki", "Triumph", "Vespa", "Yamaha"],
+// Catalogue des marques et modèles par origine (site/catalogue.json, construit
+// par « python -m carbitrage.catalogue »).
+let catalogue = { origines: [], categories: { voiture: [], utilitaire: [], moto: [] } };
+const cleMarque = (n) => n.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s-]/g, "");
+const origineDe = (nom) => {
+  for (const liste of Object.values(catalogue.categories)) {
+    const m = liste.find((x) => cleMarque(x.nom) === cleMarque(nom));
+    if (m) return m.origine;
+  }
+  return "";
 };
+const nomOrigine = (id) => (catalogue.origines.find((o) => o.id === id) || {}).nom || "";
 const REGIMES = {
   recuperable: ["TVA récupérable", "Achat intracommunautaire entre pros, en HT. TVA à 20 % sur le prix total à la revente."],
   marge: ["TVA sur marge", "Pas de TVA récupérable à l’achat (particulier ou pro sous régime de la marge). TVA due sur la seule marge à la revente."],
@@ -98,8 +105,34 @@ function etat(texte, enfants = [], erreur = false) {
   $("etat").replaceChildren(texte ? el("p", { text: texte }) : "", ...enfants);
 }
 
+function marquesDuType(type, origine) {
+  return (catalogue.categories[type] || []).filter((m) => !origine || m.origine === origine);
+}
+
+function remplirOrigines() {
+  const presentes = new Set(marquesDuType($("r-type").value).map((m) => m.origine));
+  const avant = $("r-origine").value;
+  $("r-origine").replaceChildren(el("option", { value: "", text: "Toutes les origines" }),
+    ...catalogue.origines.filter((o) => presentes.has(o.id)).map((o) => el("option", { value: o.id, text: o.nom })));
+  $("r-origine").value = presentes.has(avant) ? avant : "";
+  remplirMarques();
+}
+
 function remplirMarques() {
-  $("marques").replaceChildren(...MARQUES[$("r-type").value].map((m) => el("option", { value: m })));
+  const origine = $("r-origine").value;
+  const marques = marquesDuType($("r-type").value, origine);
+  $("r-marque").replaceChildren(
+    origine ? el("option", { value: "*", text: `Toutes les marques ${nomOrigine(origine).toLowerCase()} (${marques.length})` })
+      : el("option", { value: "", text: "Choisissez une marque" }),
+    ...marques.map((m) => el("option", { value: m.id, text: m.nom })));
+  remplirModeles();
+}
+
+function remplirModeles() {
+  const m = marquesDuType($("r-type").value).find((x) => String(x.id) === $("r-marque").value);
+  $("r-modele").disabled = !m;
+  $("r-modele").replaceChildren(el("option", { value: "", text: m ? `Tous les modèles ${m.nom}` : "Tous les modèles" }),
+    ...(m ? m.modeles.map((x) => el("option", { value: x.id, text: x.nom })) : []));
 }
 
 function remplirPays() {
@@ -122,12 +155,17 @@ async function lancer(e) {
   const pays = [...$("r-pays").querySelectorAll("input:checked")].map((i) => i.value);
   if (!pays.length) { etat("Choisissez au moins un pays d’achat.", [], true); return; }
   localStorage.setItem("carbitrage-pays", JSON.stringify(pays));
+  const type = $("r-type").value, origine = $("r-origine").value, choix = $("r-marque").value;
+  const marques = choix === "*" ? marquesDuType(type, origine) : marquesDuType(type).filter((m) => String(m.id) === choix);
+  if (!marques.length) { etat("Choisissez une origine ou une marque.", [], true); return; }
+  const modele = marques.length === 1 ? marques[0].modeles.find((x) => String(x.id) === $("r-modele").value) : null;
   const criteres = {
-    categorie: $("r-type").value, marque: $("r-marque").value.trim(), modele: $("r-modele").value.trim(), pays,
+    categorie: type, marques: marques.slice(0, 25).map((m) => m.id), modele: modele ? modele.id : null, pays,
     annee_min: entier($("r-annee").value), km_max: entier($("r-km").value), prix_max: entier($("r-prix").value),
   };
   const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
-  const titre = [criteres.marque, criteres.modele].filter(Boolean).join(" ") + (criteres.annee_min ? " · " + criteres.annee_min + "+" : "");
+  const titre = (marques.length > 1 ? `${nomOrigine(origine)} · toutes marques`
+    : [marques[0].nom, modele && modele.nom].filter(Boolean).join(" ")) + (criteres.annee_min ? " · " + criteres.annee_min + "+" : "");
   $("lancer").disabled = true;
   try {
     const r = await fetch(`${API}/actions/workflows/recherche.yml/dispatches`, {
@@ -153,7 +191,7 @@ async function suivre(id, titre) {
   $("entete-resultats").hidden = true;
   $("cartes").replaceChildren();
   const debut = Date.now();
-  for (let tour = 0; tour < 120; tour++) {
+  for (let tour = 0; tour < 300; tour++) {
     const s = Math.round((Date.now() - debut) / 1000);
     etat(`Recherche « ${titre} » en cours sur GitHub… ${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`, [el("div", { class: "barre-progres" })]);
     const r = await fetch(`${API}/contents/r/${id}.json?ref=resultats`, { headers: { ...entetes(), Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
@@ -174,7 +212,7 @@ async function suivre(id, titre) {
     }
     await attendre(5000);
   }
-  etat("La recherche prend plus de 10 minutes. Réessayez plus tard depuis « Recherches récentes ».", [], true);
+  etat("La recherche prend plus de 25 minutes. Réessayez plus tard depuis « Recherches récentes ».", [], true);
 }
 
 function afficherResultat(resultat, titre) {
@@ -198,16 +236,31 @@ let moment = { affaires: [], recherches: [] };
 
 function filtresMoment() {
   return {
-    type: $("f-type").value, marque: $("f-marque").value, modele: $("f-modele").value.trim().toLowerCase(),
+    type: $("f-type").value, origine: $("f-origine").value, marque: $("f-marque").value, modele: $("f-modele").value,
     pays: $("f-pays").value, achat: entier($("f-achat").value), marge: entier($("f-marge").value), fiables: $("f-fiables").checked,
   };
+}
+
+const trie = (liste) => [...new Set(liste)].sort((x, y) => x.localeCompare(y, "fr"));
+
+// Les listes Marque et Modèle ne proposent que ce qui existe pour les choix au-dessus.
+function listesMoment() {
+  const type = $("f-type").value, origine = $("f-origine").value, marque = $("f-marque").value, modele = $("f-modele").value;
+  const base = moment.affaires.filter((a) => (!type || a.categorie === type) && (!origine || a.origine === origine));
+  const marques = trie(base.map((a) => a.marque));
+  $("f-marque").replaceChildren(el("option", { value: "", text: "Toutes les marques" }), ...marques.map((m) => el("option", { value: m, text: m })));
+  $("f-marque").value = marques.includes(marque) ? marque : "";
+  const modeles = $("f-marque").value ? trie(base.filter((a) => a.marque === $("f-marque").value).map((a) => a.modele)) : [];
+  $("f-modele").disabled = !modeles.length;
+  $("f-modele").replaceChildren(el("option", { value: "", text: "Tous les modèles" }), ...modeles.map((m) => el("option", { value: m, text: m })));
+  $("f-modele").value = modeles.includes(modele) ? modele : "";
 }
 
 function afficherMoment() {
   const f = filtresMoment();
   const rows = moment.affaires.filter((a) =>
-    (!f.type || a.categorie === f.type) && (!f.marque || a.marque === f.marque)
-    && (!f.modele || (a.modele + " " + a.version).toLowerCase().includes(f.modele)) && (!f.pays || a.pays === f.pays)
+    (!f.type || a.categorie === f.type) && (!f.origine || a.origine === f.origine) && (!f.marque || a.marque === f.marque)
+    && (!f.modele || a.modele === f.modele) && (!f.pays || a.pays === f.pays)
     && (f.achat == null || a.achat_ht <= f.achat) && (f.marge == null || a.marge_ht >= f.marge) && (!f.fiables || !a.a_verifier));
   const total = moment.recherches.reduce((s, r) => s + r.collectees, 0);
   $("resume").textContent = `${rows.length} affaire${rows.length > 1 ? "s" : ""} · ${total.toLocaleString("fr-FR")} annonces analysées`;
@@ -227,7 +280,10 @@ async function chargerMoment() {
     $("resume").textContent = "Les affaires du moment ne sont pas encore disponibles.";
     return;
   }
-  for (const m of [...new Set(moment.affaires.map((a) => a.marque))].sort((x, y) => x.localeCompare(y))) $("f-marque").append(el("option", { value: m, text: m }));
+  for (const a of moment.affaires) a.origine = origineDe(a.marque);
+  const origines = new Set(moment.affaires.map((a) => a.origine));
+  for (const o of catalogue.origines.filter((x) => origines.has(x.id))) $("f-origine").append(el("option", { value: o.id, text: o.nom }));
+  listesMoment();
   for (const p of [...new Set(moment.affaires.map((a) => a.pays))].sort()) $("f-pays").append(el("option", { value: p, text: PAYS[p] || p }));
   const d = new Date(moment.mis_a_jour);
   $("maj").textContent = "Collecte automatique du " + d.toLocaleDateString("fr-FR") + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ".";
@@ -322,26 +378,38 @@ function route() {
   if (a) { afficherFiche(a, derniereVue); window.scrollTo(0, 0); }
 }
 
-function demarrer() {
-  remplirMarques();
+async function chargerCatalogue() {
+  try {
+    const r = await fetch("catalogue.json");
+    if (r.ok) catalogue = await r.json();
+  } catch (e) { /* le formulaire restera vide : message ci-dessous */ }
+  if (!catalogue.origines.length) etat("La liste des marques n’a pas pu être chargée. Rechargez la page.", [], true);
+  remplirOrigines();
+}
+
+async function demarrer() {
   remplirPays();
   historique();
-  $("r-type").addEventListener("change", remplirMarques);
+  $("r-type").addEventListener("change", remplirOrigines);
+  $("r-origine").addEventListener("change", remplirMarques);
+  $("r-marque").addEventListener("change", remplirModeles);
   $("form-recherche").addEventListener("submit", lancer);
   for (const b of document.querySelectorAll("[data-voir]")) b.addEventListener("click", () => {
     voir = b.dataset.voir;
     for (const x of document.querySelectorAll("[data-voir]")) x.setAttribute("aria-pressed", String(x === b));
     dessinerResultats();
   });
-  $("filtres").addEventListener("input", afficherMoment);
-  $("filtres").addEventListener("reset", () => setTimeout(afficherMoment));
+  $("filtres").addEventListener("input", (e) => { if (["f-type", "f-origine", "f-marque"].includes(e.target.id)) listesMoment(); afficherMoment(); });
+  $("filtres").addEventListener("reset", () => setTimeout(() => { listesMoment(); afficherMoment(); }));
   $("filtres").addEventListener("submit", (e) => e.preventDefault());
   $("ouvrir-cle").addEventListener("click", () => { $("cle").value = cle(); $("dialogue-cle").showModal(); });
   $("dialogue-cle").addEventListener("close", () => {
     if ($("dialogue-cle").returnValue === "ok") localStorage.setItem("carbitrage-cle", $("cle").value.trim());
   });
   window.addEventListener("hashchange", route);
-  chargerMoment().then(route);
+  route();
+  await chargerCatalogue();
+  await chargerMoment();
   route();
 }
 

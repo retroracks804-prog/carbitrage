@@ -18,7 +18,7 @@ permissions:
 jobs:
   recherche:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Vérifier l'identifiant
         env:

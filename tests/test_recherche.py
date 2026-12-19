@@ -23,18 +23,26 @@ def annonce(**kw) -> Annonce:
     return Annonce(**base)
 
 
+def test_origine_des_marques():
+    from carbitrage.catalogue import origine_de
+    assert origine_de("Citroën") == "francaise" and origine_de("Jeep") == "americaine"
+    assert origine_de("Mercedes-Benz") == "allemande" and origine_de("Marque inconnue") is None
+
+
 def test_slug_comme_autoscout24():
     assert slug("Range Rover Évoque") == "range-rover-evoque"
     assert slug("Mercedes-Benz") == "mercedes-benz"
 
 
 def test_criteres_valides_et_nettoyes():
-    c = CriteresRecherche.depuis_dict({"marque": "Renault", "modele": "Clio", "pays": ["BE", "XX"],
-                                       "annee_min": "2 020", "km_max": "", "categorie": "fusee", "pages": 99})
-    assert (c.marque, c.modele, c.pays, c.annee_min, c.km_max, c.categorie, c.pages) == \
-        ("renault", "clio", ["BE"], 2020, None, "voiture", 5)
+    c = CriteresRecherche.depuis_dict({"marques": ["60"], "modele": "1961", "pays": ["BE", "XX"],
+                                       "annee_min": "2 020", "km_max": "", "categorie": "fusee"})
+    assert (c.marques, c.modele, c.pays, c.annee_min, c.km_max, c.categorie, c.pages) == \
+        ([60], 1961, ["BE"], 2020, None, "voiture", 2)
+    origine = CriteresRecherche.depuis_dict({"marques": [29, 19, 38], "modele": 1961})
+    assert origine.modele is None and origine.pages == 1  # un modèle n'a de sens que pour une seule marque
     with pytest.raises(ValueError):
-        CriteresRecherche.depuis_dict({"marque": " "})
+        CriteresRecherche.depuis_dict({"marques": []})
 
 
 def test_photo_agrandie():
@@ -51,7 +59,7 @@ def test_recherche_chiffre_tout_et_garde_les_photos():
             return [annonce(id_source=f"fr{i}", pays="FR", prix=D(p)) for i, p in enumerate((13000, 13500, 14000, 14500))]
         return [annonce(id_source=pays + "1"), annonce(id_source=pays + "2", id_modele=None)]
 
-    r = lancer(CriteresRecherche("renault", "clio", pays=["BE", "DE"]), P, date(2026, 12, 17), collecter)
+    r = lancer(CriteresRecherche([60], 1752, pays=["BE", "DE"]), P, date(2026, 12, 17), collecter)
     assert r["collectees"] == 4 and r["chiffrees"] == 2
     assert ("FR", 1752) in appels
     chiffrees = [x for x in r["resultats"] if x["marge_ht"] is not None]

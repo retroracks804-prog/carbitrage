@@ -29,8 +29,9 @@
 <form class="filtres" id="form-recherche">
 <h2>Nouvelle recherche</h2>
 <div class="champ"><label for="r-type">Type de véhicule</label><select id="r-type"><option value="voiture">Voiture</option><option value="utilitaire">Utilitaire</option><option value="moto">Moto</option></select></div>
-<div class="champ"><label for="r-marque">Marque</label><input id="r-marque" list="marques" required placeholder="ex. Renault" autocomplete="off"><datalist id="marques"></datalist></div>
-<div class="champ"><label for="r-modele">Modèle</label><input id="r-modele" placeholder="ex. Clio (vide = tous)" autocomplete="off"></div>
+<div class="champ"><label for="r-origine">Origine</label><select id="r-origine"><option value="">Toutes les origines</option></select></div>
+<div class="champ"><label for="r-marque">Marque</label><select id="r-marque"></select></div>
+<div class="champ"><label for="r-modele">Modèle</label><select id="r-modele" disabled><option value="">Tous les modèles</option></select></div>
 <fieldset class="champ" style="border: none; padding: 0; margin: 0">
 <legend style="font-size: 12px; font-weight: 500; color: var(--ink-3); margin-bottom: 8px">Pays d’achat</legend>
 <div class="pays" id="r-pays"></div>
@@ -41,7 +42,7 @@
 </div>
 <div class="champ"><label for="r-prix">Prix max. de l’annonce</label><input id="r-prix" inputmode="numeric" placeholder="aucun"></div>
 <button class="btn noir" type="submit" id="lancer">Lancer la recherche</button>
-<p class="note">La recherche parcourt AutoScout24 en direct dans les pays choisis, puis compare chaque annonce aux annonces françaises du même modèle. Comptez 2 à 3 minutes.</p>
+<p class="note">La recherche parcourt AutoScout24 en direct dans les pays choisis, puis compare chaque annonce aux annonces françaises du même modèle. Comptez 1 à 3 minutes pour une marque, 5 à 10 minutes pour toute une origine.</p>
 </form>
 
 <main class="liste">
@@ -59,7 +60,7 @@
 <div class="grille" id="cartes"></div>
 <div id="accueil-recherche" class="carte" style="padding: 32px; display: flex; flex-direction: column; gap: 12px">
 <h1 class="display" style="font-size: 28px">Que cherchez-vous ?</h1>
-<p class="muted" style="font-size: 15px; line-height: 1.6">Choisissez une marque et un modèle à gauche, puis lancez la recherche. Chaque annonce trouvée s’affiche avec sa photo, son prix d’achat HT, la revente estimée en France et votre marge nette.</p>
+<p class="muted" style="font-size: 15px; line-height: 1.6">Choisissez une origine (par exemple « Américaines »), puis une marque et un modèle si vous le souhaitez, et lancez la recherche. Chaque annonce trouvée s’affiche avec sa photo, son prix d’achat HT, la revente estimée en France et votre marge nette.</p>
 <div id="historique"></div>
 </div>
 </main>
@@ -70,8 +71,9 @@
 <form class="filtres" id="filtres">
 <h2>Affaires du moment</h2>
 <div class="champ"><label for="f-type">Type de véhicule</label><select id="f-type"><option value="">Tous</option><option value="voiture">Voitures</option><option value="utilitaire">Utilitaires</option><option value="moto">Motos</option></select></div>
+<div class="champ"><label for="f-origine">Origine</label><select id="f-origine"><option value="">Toutes les origines</option></select></div>
 <div class="champ"><label for="f-marque">Marque</label><select id="f-marque"><option value="">Toutes les marques</option></select></div>
-<div class="champ"><label for="f-modele">Modèle</label><input id="f-modele" placeholder="ex. X3, Transit"></div>
+<div class="champ"><label for="f-modele">Modèle</label><select id="f-modele"><option value="">Tous les modèles</option></select></div>
 <div class="champ"><label for="f-pays">Pays d’achat</label><select id="f-pays"><option value="">Tous les pays</option></select></div>
 <div class="deux">
 <div class="champ"><label for="f-achat">Achat max. HT</label><input id="f-achat" inputmode="numeric" placeholder="aucun"></div>

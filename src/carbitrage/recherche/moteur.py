@@ -24,10 +24,15 @@ def slug(texte: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
 
 
+MARQUES_MAX = 25
+
+
 @dataclass
 class CriteresRecherche:
-    marque: str
-    modele: str = ""
+    """Marques (identifiants AutoScout24, une ou toute une origine) et, pour une seule
+    marque, un modèle facultatif."""
+    marques: list[int]
+    modele: int | None = None
     categorie: str = "voiture"
     pays: list[str] = field(default_factory=lambda: ["DE", "BE", "NL", "IT"])
     prix_max: int | None = None
@@ -40,11 +45,14 @@ class CriteresRecherche:
         entier = lambda v: int(re.sub(r"\D", "", str(v))) if v not in (None, "") and re.search(r"\d", str(v)) else None
         categorie = d.get("categorie") if d.get("categorie") in autoscout24.CHEMINS else "voiture"
         pays = [p for p in (d.get("pays") or []) if p in PAYS_ACHAT] or ["DE", "BE", "NL", "IT"]
-        if not str(d.get("marque") or "").strip():
-            raise ValueError("Choisissez une marque.")
-        return cls(marque=slug(d["marque"]), modele=slug(d.get("modele") or ""), categorie=categorie, pays=pays,
+        marques = [m for m in (entier(x) for x in (d.get("marques") or [])) if m][:MARQUES_MAX]
+        if not marques:
+            raise ValueError("Choisissez une origine ou une marque.")
+        modele = entier(d.get("modele")) if len(marques) == 1 else None
+        pages = 2 if len(marques) == 1 else 1  # une origine entière : une page par marque et par pays
+        return cls(marques=marques, modele=modele, categorie=categorie, pays=pays,
                    prix_max=entier(d.get("prix_max")), km_max=entier(d.get("km_max")),
-                   annee_min=entier(d.get("annee_min")), pages=min(max(entier(d.get("pages")) or 2, 1), 5))
+                   annee_min=entier(d.get("annee_min")), pages=pages)
 
 
 def lancer(
@@ -52,17 +60,19 @@ def lancer(
     p: Parametres,
     jour: date,
     collecter: Callable[[str, autoscout24.Criteres, int], list],
-    modeles_max: int = 8,
-    pages_france: int = 5,
+    modeles_max: int = 20,
+    pages_france: int = 4,
 ) -> dict:
     debut = datetime.now(timezone.utc)
-    crit = autoscout24.Criteres(c.marque, c.modele, c.prix_max, 1000, c.km_max, c.annee_min, c.categorie)
     annonces, vues = [], set()
-    for pays in c.pays:
-        for a in collecter(pays, crit, c.pages):
-            if a.id_source not in vues:
-                vues.add(a.id_source)
-                annonces.append(a)
+    for marque in c.marques:
+        crit = autoscout24.Criteres(prix_max=c.prix_max, prix_min=1000, km_max=c.km_max, annee_min=c.annee_min,
+                                    categorie=c.categorie, id_marque=marque, id_modele=c.modele)
+        for pays in c.pays:
+            for a in collecter(pays, crit, c.pages):
+                if a.id_source not in vues:
+                    vues.add(a.id_source)
+                    annonces.append(a)
 
     # Revente : annonces françaises du même modèle exact (identifiants AutoScout24).
     par_modele = defaultdict(list)

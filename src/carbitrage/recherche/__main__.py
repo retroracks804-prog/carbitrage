@@ -1,6 +1,6 @@
 """Lance une recherche et écrit son résultat en JSON.
 
-    python -m carbitrage.recherche --criteres '{"marque": "renault", "modele": "clio"}' --sortie r.json
+    python -m carbitrage.recherche --criteres '{"marques": [60], "modele": 1961}' --sortie r.json
 """
 
 from __future__ import annotations
