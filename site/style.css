@@ -162,3 +162,8 @@ dialog::backdrop { background: rgba(10, 4, 12, 0.7); }
   .fiche-haut h1, .fiche-marge .marge { font-size: 36px; }
   .fiche-marge { align-items: flex-start; }
 }
+
+/* Listes déroulantes : le menu natif garde souvent un fond clair, les choix doivent rester lisibles. */
+select { color-scheme: dark; }
+select option, select optgroup { background-color: #23162a; color: #ffffff; }
+select option:disabled { color: #8f7aa8; }
