@@ -94,7 +94,7 @@ function carte(a) {
 // ---------- Recherche en direct ----------
 
 let resultatCourant = null;
-let voir = "chiffrees";
+let voir = "fiables";
 
 const cle = () => localStorage.getItem("carbitrage-cle") || "";
 const entetes = () => ({ Authorization: "Bearer " + cle(), Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
@@ -219,15 +219,16 @@ function afficherResultat(resultat, titre) {
   resultatCourant = resultat;
   $("entete-resultats").hidden = false;
   $("titre-resultats").textContent = titre;
-  const positives = resultat.resultats.filter((a) => a.marge_ht > 0).length;
-  $("resume-resultats").textContent = `${resultat.collectees} annonces trouvées · ${resultat.chiffrees} chiffrées · ${positives} avec une marge positive`;
+  const fiables = resultat.resultats.filter((a) => a.marge_ht > 0 && !a.a_verifier).length;
+  $("resume-resultats").textContent = `${resultat.collectees} annonces trouvées · ${resultat.chiffrees} chiffrées · ${fiables} affaire${fiables > 1 ? "s" : ""} fiable${fiables > 1 ? "s" : ""} avec une marge positive`;
   dessinerResultats();
 }
 
 function dessinerResultats() {
   if (!resultatCourant) return;
-  const liste = resultatCourant.resultats.filter((a) => voir === "toutes" || a.marge_ht != null);
-  $("cartes").replaceChildren(...(liste.length ? liste.map(carte) : [el("p", { class: "vide carte", text: "Aucune annonce chiffrée : affichez « Toutes »." })]));
+  const liste = resultatCourant.resultats.filter((a) => voir === "toutes" || (a.marge_ht != null && (voir === "chiffrees" || !a.a_verifier)));
+  const vide = voir === "fiables" ? "Aucune affaire fiable : affichez « Chiffrées » pour voir celles à vérifier." : "Aucune annonce chiffrée : affichez « Toutes ».";
+  $("cartes").replaceChildren(...(liste.length ? liste.slice(0, 200).map(carte) : [el("p", { class: "vide carte", text: vide })]));
 }
 
 // ---------- Affaires du moment ----------
