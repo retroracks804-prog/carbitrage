@@ -56,11 +56,14 @@ def affaire_vers_dict(af: Affaire, libelle: str) -> dict:
     if f.revente_ht > 0 and f.marge_nette_ht > f.revente_ht * MARGE_SUSPECTE:
         pourquoi.append("Marge supérieure à 30 % de la revente : vérifiez l'état du véhicule et que "
                         "les annonces françaises comparées sont bien la même version.")
+    if af.marge_min is not None and af.marge_min <= 0 < f.marge_nette_ht:
+        pourquoi.append(f"Si la revente se fait au bas de la fourchette ({_n(e.bas):,.0f} € TTC), "
+                        f"la marge tombe à {_n(af.marge_min):,.0f} € HT.".replace(",", " "))
     if e.nb_comparables < COMPARABLES_MIN:
         pourquoi.append(f"Revente estimée sur seulement {e.nb_comparables} annonces françaises.")
     if e.precision == "large":
-        pourquoi.append("Comparaison approximative : pas assez d'annonces françaises de même puissance "
-                        "et même boîte, toutes versions du modèle mélangées.")
+        pourquoi.append("Fourchette de revente large : les prix de ce modèle sont très dispersés en France "
+                        "(versions, options, état), l'estimation est moins sûre.")
     return {
         **annonce_vers_dict(a),
         "recherche": libelle,
@@ -81,6 +84,8 @@ def affaire_vers_dict(af: Affaire, libelle: str) -> dict:
         "precision": e.precision,
         "comparables": e.nb_comparables,
         "revente_bas": _n(e.bas),
+        "marge_min_ht": _n(af.marge_min),
+        "marge_max_ht": _n(af.marge_max),
         "revente_haut": _n(e.haut),
         "a_verifier": bool(pourquoi),
         "a_verifier_pourquoi": pourquoi,

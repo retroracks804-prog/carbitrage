@@ -96,7 +96,8 @@ function carte(a) {
         chiffree
           ? el("div", { style: "display: flex; flex-direction: column; gap: 2px" },
             el("span", { class: "muted", style: "font-size: 12px", text: "Marge nette HT" }),
-            el("span", { class: "marge num " + classe, text: eur(a.marge_ht) }))
+            el("span", { class: "marge num " + classe, text: eur(a.marge_ht) }),
+            a.marge_min_ht != null ? el("small", { class: "muted num", text: `de ${eur(a.marge_min_ht)} à ${eur(a.marge_max_ht)}` }) : null)
           : el("span", { class: "muted", style: "font-size: 13px", text: a.raison === "modèle non comparé" ? "Modèle non comparé" : "Revente non estimée" }),
         el("div", { class: "badges" },
           chiffree ? el("span", { class: "prec " + a.precision, text: a.precision }) : null,
@@ -368,6 +369,7 @@ function afficherFiche(a, retour) {
         el("div", { class: "fiche-marge" },
           el("span", { class: "muted", style: "font-size: 13px", text: "Marge nette estimée" }),
           el("span", { class: "marge num" + (a.marge_ht > 0 ? "" : " negative"), text: eur(a.marge_ht) + " HT" }),
+          a.marge_min_ht != null ? el("span", { class: "num", style: "font-size: 15px; color: var(--ink-2)", text: `Fourchette probable : ${eur(a.marge_min_ht)} à ${eur(a.marge_max_ht)} HT` }) : null,
           pct != null ? el("span", { class: "muted", style: "font-size: 13px", text: `${pct} % du prix de revente HT` }) : null))),
     el("div", { class: "fiche-corps" },
       el("section", { class: "carte fiche-calcul" }, cout, revente),
@@ -376,7 +378,9 @@ function afficherFiche(a, retour) {
         el("div", { class: "carte bloc" }, el("span", { class: "titre", text: "Régime de TVA" }),
           el("span", { class: "display", style: "font-size: 22px", text: regime[0] }), el("p", { text: regime[1] })),
         el("div", { class: "carte bloc" }, el("span", { class: "titre", text: `Revente estimée · précision ${a.precision}` }),
-          el("p", { text: `Médiane de ${a.comparables} annonces françaises du même modèle (${a.precision === "fine" ? "puissance ±10 %, même boîte, même finition" : a.precision === "moyenne" ? "puissance ±20 %, même boîte" : "même énergie, sans distinction de version"}, année ±1, kilométrage proche). Fourchette : ${eur(a.revente_bas)} à ${eur(a.revente_haut)} TTC.` })),
+          el("p", { text: a.comparables >= 20
+            ? `Cote calculée sur ${a.comparables} annonces françaises du modèle, selon l’âge, le kilométrage, la puissance, l’énergie, la boîte et la version, pour une vente par un professionnel. Fourchette probable : ${eur(a.revente_bas)} à ${eur(a.revente_haut)} TTC (8 prix réels sur 10 tombent dedans).`
+            : `Médiane de ${a.comparables} annonces françaises du même modèle (${a.precision === "fine" ? "puissance ±10 %, même boîte, même finition" : a.precision === "moyenne" ? "puissance ±20 %, même boîte" : "même énergie, sans distinction de version"}, année ±1, kilométrage proche). Fourchette : ${eur(a.revente_bas)} à ${eur(a.revente_haut)} TTC.` })),
         el("div", { class: "carte bloc", style: "gap: 14px" }, el("span", { class: "titre", text: "Refacturé au client · hors TVA" }),
           el("div", { class: "ligne" }, el("span", { class: "muted", text: "Carte grise" }), el("span", { class: "num", text: eur(a.carte_grise, 2) })),
           el("div", { class: "ligne" }, el("span", { class: "muted", text: "Malus" }), el("span", { class: "num", text: eur(a.malus, 2) })),
