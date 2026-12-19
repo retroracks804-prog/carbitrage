@@ -41,7 +41,7 @@ function carburantDe(a) {
   return "";
 }
 const boiteDe = (a) => /auto|dsg|tronic|cvt|dct|edc|eat/i.test(a.boite || "") ? "automatique" : a.boite ? "manuelle" : "";
-const eur = (n, dec = 0) => n == null ? "–" : n.toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + " €";
+const eur = (n, dec = 0) => n == null ? "–" : n.toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + "\u00a0€";
 const entier = (v) => { const x = parseInt(String(v).replace(/\D/g, ""), 10); return Number.isNaN(x) ? null : x; };
 const moisAn = (iso) => iso.slice(5, 7) + "/" + iso.slice(0, 4);
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -422,7 +422,7 @@ function carteLot(l) {
         el("small", { class: "muted", text: `${l.annee} · ${l.km.toLocaleString("fr-FR")} km${l.energie ? " · " + l.energie : ""}${l.tva_recuperable ? " · TVA récupérable" : l.tva_recuperable === false ? " · sans TVA" : ""}` })),
       el("div", { class: "chiffres" },
         el("div", {}, el("span", { class: "muted", text: estime ? "Estimation VPauto" : "Mise à prix" }),
-          el("b", { class: "num", text: estime && l.prix_haut !== l.prix_bas ? `${eur(l.prix_bas)} – ${eur(l.prix_haut).replace(" €", "")} €` : eur(l.prix_bas) }),
+          el("b", { class: "num", text: estime && l.prix_haut !== l.prix_bas ? `${eur(l.prix_bas)} – ${eur(l.prix_haut)}` : eur(l.prix_bas) }),
           el("small", { class: "muted", text: "frais de vente inclus" })),
         el("div", {}, el("span", { class: "muted", text: "Revente FR TTC" }),
           el("b", { class: "num", text: eur(l.revente.prix) }),
@@ -594,8 +594,8 @@ function afficherFiche(a, retour) {
           el("div", { class: "ligne" }, el("span", { class: "muted", text: "Carte grise" }), el("span", { class: "num", text: eur(a.carte_grise, 2) })),
           el("div", { class: "ligne" }, el("span", { class: "muted", text: "Malus" }), el("span", { class: "num", text: eur(a.malus, 2) })),
           el("div", { class: "ligne total" }, el("span", { text: "Prix total client" }), el("span", { class: "num", text: eur(a.prix_client_ttc, 2) + " TTC" }))),
-        (a.a_verifier_pourquoi || []).length ? el("div", { class: "carte bloc", style: "background: #FDF6EC; border-color: #F3E3C9" },
-          el("span", { class: "titre", style: "color: #8A4A07", text: "Pourquoi « à vérifier »" }),
+        (a.a_verifier_pourquoi || []).length ? el("div", { class: "carte bloc avertir" },
+          el("span", { class: "titre", text: "Pourquoi « à vérifier »" }),
           el("ul", { class: "alertes" }, a.a_verifier_pourquoi.map((t) => el("li", { text: t })))) : null,
         a.alertes.length ? el("div", { class: "carte bloc" },
           el("span", { class: "titre", text: "À savoir" }),
