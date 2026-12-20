@@ -13,6 +13,57 @@
 body{margin:0;background:#ffffff;font-family:Inter,system-ui,sans-serif;color:#0f1115;overflow-x:clip}
 a{color:#0f1115}a:hover{color:#2550c9}
 :focus-visible{outline:2px solid #0f1115;outline-offset:2px}
+
+.vu,[data-apparait]{transition:opacity .7s ease,transform .7s ease}
+[data-apparait]:not(.vu){opacity:0;transform:translateY(24px)}
+@media (prefers-reduced-motion: reduce){[data-apparait]{transition:none}}
+.carte-hover{transition:transform .2s ease,box-shadow .2s ease}
+.carte-hover:hover{transform:translateY(-4px);box-shadow:0 14px 30px -18px rgba(15,17,21,.35)}
+.btn-anim{transition:transform .15s ease,filter .15s ease}.btn-anim:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.puce{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #d5d8df;background:#fff;color:#0f1115;font:500 15px Inter,sans-serif;cursor:pointer}
+.puce[aria-pressed="true"]{background:#0f1115;border-color:#0f1115;color:#fff}
+#live-cartes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px}
+@media (min-width:1100px){#live-cartes{grid-auto-flow:row;grid-template-columns:repeat(4,1fr);overflow:visible}}
+.live-carte{scroll-snap-align:start;display:flex;flex-direction:column;background:#fff;border:1px solid #e3e5ea;border-radius:18px;overflow:hidden;text-decoration:none;color:#0f1115;transition:transform .2s ease,box-shadow .2s ease}
+.live-carte:hover{transform:translateY(-4px);box-shadow:0 14px 30px -18px rgba(15,17,21,.35);color:#0f1115}
+.live-photo{position:relative;aspect-ratio:4/3;background:#eceef2}
+.live-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.sans-photo{display:grid;place-items:center;height:100%;font:600 22px 'Space Grotesk',sans-serif;color:#646b78}
+.live-pays{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:999px;background:rgba(15,17,21,.8);color:#fff;font-size:13px}
+.live-corps{padding:16px;display:flex;flex-direction:column;gap:6px}
+.live-meta{font-size:14px;color:#4a5060}
+.live-chiffres{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:12px;border-top:1px solid #e3e5ea}
+.live-chiffres>span{display:flex;flex-direction:column;gap:2px;font-weight:600}
+.live-chiffres small{font-size:12px;font-weight:400;color:#646b78}
+.live-marge{text-align:right;color:#2550c9}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px}
+.sim-panneau{background:#fff;border:1px solid #e3e5ea;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:22px}
+.champ{display:flex;flex-direction:column;gap:10px;font-size:15px}
+.champ-tete{display:flex;justify-content:space-between;gap:12px}.champ-tete b{font-family:'Space Grotesk',sans-serif;font-weight:600}
+.champ select,.champ input[type=number]{min-height:46px;border:1px solid #d5d8df;border-radius:10px;padding:0 12px;font:16px Inter,sans-serif;background:#fff;color:#0f1115}
+input[type=range]{width:100%;accent-color:#5b8cff;height:28px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px}
+.sim-resultat{background:#0f1115;color:#fff;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:20px}
+#s-marge{font:600 clamp(40px,5vw,56px)/1 'Space Grotesk',sans-serif;letter-spacing:-.03em;color:#5b8cff;transition:color .2s}
+#s-marge.negatif{color:#ff6b6b}
+#s-barre{display:flex;height:16px;border-radius:8px;overflow:hidden;gap:2px;background:#2b2f38}
+.seg{flex-basis:0;transition:flex-grow .35s ease}
+.achat{background:#9aa1ad}.frais{background:#646b78}.tva{background:#c3c7d0}.marge{background:#5b8cff}
+#s-detail{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;color:#c3c7d0}
+#s-detail li{display:flex;align-items:center;gap:10px}#s-detail b{margin-left:auto;color:#fff;font-weight:600}
+.pastille{width:10px;height:10px;border-radius:3px;flex:none}
+#s-regime{margin:0;font-size:14px;line-height:1.55;color:#c3c7d0;padding-top:14px;border-top:1px solid #2b2f38}
+#e-verdict{margin:0;padding:12px 14px;border-radius:12px;font-size:15px;background:#2b2f38}
+#e-verdict[data-ton=bon]{background:rgba(91,140,255,.18);color:#c9d8ff}
+#e-verdict[data-ton=non]{background:rgba(255,107,107,.15);color:#ffc9c9}
+#e-max-barre{transition:width .3s ease}
+#enchere-demo :focus-visible,.sim-resultat :focus-visible{outline-color:#fff}
+.faq details{border-top:1px solid #e3e5ea;padding:4px 0}.faq details:last-child{border-bottom:1px solid #e3e5ea}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:60px;font-size:18px;font-weight:600}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:400 28px 'Space Grotesk',sans-serif;color:#2550c9;transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin:0 0 20px;max-width:70ch;line-height:1.65;color:#4a5060}
 </style>
 </head>
 <body>
@@ -22,7 +73,8 @@ a{color:#0f1115}a:hover{color:#2550c9}
 <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">Carbitrage</span>
 </a>
 <nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; font-size: 15px">
-<a href="#fonctionnement" style="text-decoration: none; color: #4a5060">Fonctionnement</a>
+<a href="#affaires" style="text-decoration: none; color: #4a5060">Affaires</a>
+<a href="#simulateur" style="text-decoration: none; color: #4a5060">Simulateur</a>
 <a href="#encheres" style="text-decoration: none; color: #4a5060">Enchères</a>
 <a href="#tarifs" style="text-decoration: none; color: #4a5060">Tarifs</a>
 <a href="app.html" style="text-decoration: none; color: #4a5060">Connexion</a>
@@ -66,21 +118,33 @@ a{color:#0f1115}a:hover{color:#2550c9}
 </div>
 </section>
 
+<section id="affaires" style="max-width: 1240px; margin: 0 auto; padding: 0 max(2vw, 16px) clamp(48px, 6vw, 80px); display: flex; flex-direction: column; gap: 24px" data-apparait>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #1e3fae; font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 50%; background: #5b8cff; box-shadow: 0 0 0 4px #eef3ff"></span>En direct</span>
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: clamp(32px, 3.6vw, 44px); line-height: 1.05; letter-spacing: -0.03em">Les meilleures affaires du moment.</h2>
+<span id="live-etat" style="font-size: 15px; color: #4a5060">Chargement des affaires…</span>
+</div>
+<div id="live-filtres" style="display: flex; flex-wrap: wrap; gap: 8px" role="group" aria-label="Pays d’achat"></div>
+</div>
+<div id="live-cartes"></div>
+</section>
+
 <section id="fonctionnement" style="background: #f4f5f7; padding: clamp(48px, 6vw, 80px) max(2vw, 16px)">
-<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px" data-apparait>
 <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: clamp(32px, 3.6vw, 44px); line-height: 1.05; letter-spacing: -0.03em">Trois étapes, aucun calcul à faire.</h2>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px">
-<div style="background: #ffffff; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<div class="carte-hover" style="background: #ffffff; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
 <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0f1115" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
 <h3 style="margin: 0; font-size: 20px; font-weight: 600">Vous choisissez</h3>
 <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #4a5060">Type, origine, marque, modèle, carburant, boîte, carrosserie, budget et pays d’achat, dans des listes.</p>
 </div>
-<div style="background: #ffffff; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<div class="carte-hover" style="background: #ffffff; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
 <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0f1115" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 7h8M8 12h3M13 12h3M8 16h3M13 16h3"></path></svg>
 <h3 style="margin: 0; font-size: 20px; font-weight: 600">Carbitrage chiffre</h3>
 <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #4a5060">Achat HT, transport, douane, TVA, puis revente estimée d’après les annonces françaises du même modèle, avec sa fourchette.</p>
 </div>
-<div style="background: #ffffff; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<div class="carte-hover" style="background: #ffffff; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
 <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0f1115" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6 4 4 6-7"></path><path d="M15 8h5v5"></path></svg>
 <h3 style="margin: 0; font-size: 20px; font-weight: 600">Vous achetez</h3>
 <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #4a5060">Les affaires classées par marge nette HT, avec la photo, la fiche détaillée et le lien vers l’annonce.</p>
@@ -100,6 +164,33 @@ a{color:#0f1115}a:hover{color:#2550c9}
 </div>
 </section>
 
+<section id="simulateur" style="background: #f4f5f7; padding: clamp(48px, 6vw, 80px) max(2vw, 16px)">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px" data-apparait>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: clamp(32px, 3.6vw, 44px); line-height: 1.05; letter-spacing: -0.03em">Faites le calcul vous-même.</h2>
+<p style="margin: 0; font-size: 17px; color: #4a5060; max-width: 62ch">Bougez les curseurs : la marge nette se recalcule comme dans Carbitrage, TVA comprise. Simulation simplifiée, hors carte grise et malus refacturés au client.</p>
+</div>
+<div class="sim">
+<div class="sim-panneau">
+<label class="champ"><span class="champ-tete"><span>Prix annoncé à l’étranger</span><b id="s-prix-v"></b></span><input id="s-prix" type="range" min="3000" max="80000" step="500" value="26000"></label>
+<label class="champ"><span class="champ-tete"><span>Revente estimée en France</span><b id="s-revente-v"></b></span><input id="s-revente" type="range" min="4000" max="100000" step="500" value="34000"></label>
+<div class="duo">
+<label class="champ"><span>Pays d’achat</span><select id="s-pays"><option value="DE">Allemagne</option><option value="BE">Belgique</option><option value="NL">Pays-Bas</option><option value="LU">Luxembourg</option><option value="IT">Italie</option><option value="ES">Espagne</option><option value="AT">Autriche</option><option value="PL">Pologne</option></select></label>
+<label class="champ"><span>Vendeur</span><select id="s-vendeur"><option value="pro">Professionnel (TVA récupérable)</option><option value="particulier">Particulier ou TVA sur marge</option></select></label>
+</div>
+<label class="champ"><span>Transport HT (forfait du pays, modifiable)</span><input id="s-transport" type="number" min="0" step="50" inputmode="numeric"></label>
+</div>
+<div class="sim-resultat" aria-live="polite">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 15px; color: #c3c7d0">Marge nette estimée</span><span id="s-marge"></span><span id="s-taux" style="font-size: 14px; color: #c3c7d0"></span></div>
+<div id="s-barre" aria-hidden="true"></div>
+<ul id="s-detail"></ul>
+<p id="s-regime"></p>
+<a href="app.html" class="btn-anim" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 12px; background: #5b8cff; color: #0f1115; text-decoration: none; font-weight: 600">Trouver de vrais véhicules</a>
+</div>
+</div>
+</div>
+</section>
+
 <section id="encheres" style="background: #0f1115; color: #ffffff; padding: clamp(48px, 6vw, 80px) max(2vw, 16px)">
 <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
 <div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
@@ -107,48 +198,61 @@ a{color:#0f1115}a:hover{color:#2550c9}
 <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #c3c7d0">Pour chaque lot VPauto à venir, Carbitrage estime la revente en France et donne l’enchère maximale qui garde votre marge, frais de vente et de dossier compris.</p>
 <a href="app.html#encheres" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 12px; background: #5b8cff; color: #0f1115; text-decoration: none; font-weight: 600">Voir les lots</a>
 </div>
-<div style="flex: 1 1 420px; min-width: 0; background: #1b1e25; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<div id="enchere-demo" data-revente-bas="29200" data-revente-ttc="34310" data-frais="200" data-estim-bas="17800" data-estim-haut="18600" style="flex: 1 1 420px; min-width: 0; background: #1b1e25; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
 <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: #c3c7d0"><span>Volvo XC90 · 2021 · 193 705 km</span><span>Vente lun. 28 déc.</span></div>
 <div style="display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; justify-content: space-between; font-size: 14px; color: #c3c7d0"><span>Estimation VPauto</span><span>17 800 – 18 600 €</span></div>
 <div style="height: 12px; border-radius: 6px; background: #2b2f38; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 54%; border-radius: 6px; background: #6b7280"></div></div>
-<div style="display: flex; justify-content: space-between; font-size: 14px; color: #c3c7d0"><span>Votre enchère max</span><span style="color: #5b8cff; font-weight: 600">26 300 €</span></div>
-<div style="height: 12px; border-radius: 6px; background: #2b2f38; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 77%; border-radius: 6px; background: #5b8cff"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px; color: #c3c7d0"><span>Votre enchère max</span><span id="e-max" style="color: #5b8cff; font-weight: 600">26 300 €</span></div>
+<div style="height: 12px; border-radius: 6px; background: #2b2f38; position: relative"><div id="e-max-barre" style="position: absolute; left: 0; top: 0; bottom: 0; width: 77%; border-radius: 6px; background: #5b8cff"></div></div>
 <div style="display: flex; justify-content: space-between; font-size: 14px; color: #c3c7d0"><span>Revente estimée en France</span><span>34 310 € TTC</span></div>
 <div style="height: 12px; border-radius: 6px; background: #2b2f38; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 6px; background: #ffffff"></div></div>
 </div>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; color: #c3c7d0"><span style="display: flex; justify-content: space-between; gap: 12px"><span>Marge que vous visez</span><b id="e-visee-v" style="color: #fff; font-weight: 600"></b></span><input id="e-visee" type="range" min="500" max="8000" step="100" value="2000"></label>
+<p id="e-verdict" aria-live="polite"></p>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-top: 6px; border-top: 1px solid #2b2f38">
-<div><b style="display: block; font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 600">1 492</b><span style="font-size: 14px; color: #c3c7d0">lots lus à la collecte du 19/12</span></div>
+<div><b data-compte="1492" style="display: block; font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 600">1 492</b><span style="font-size: 14px; color: #c3c7d0">lots lus à la collecte du 19/12</span></div>
 <div><b style="display: block; font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 600">2 fois</b><span style="font-size: 14px; color: #c3c7d0">par jour, mise à jour</span></div>
 </div>
 </div>
 </div>
 </section>
 
-<section id="tarifs" style="max-width: 1240px; margin: 0 auto; padding: clamp(48px, 6vw, 80px) max(2vw, 16px); display: flex; flex-direction: column; gap: 36px">
+<section id="tarifs" data-apparait style="max-width: 1240px; margin: 0 auto; padding: clamp(48px, 6vw, 80px) max(2vw, 16px); display: flex; flex-direction: column; gap: 36px">
 <div style="display: flex; flex-direction: column; gap: 10px">
 <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: clamp(32px, 3.6vw, 44px); line-height: 1.05; letter-spacing: -0.03em">Tarifs simples.</h2>
 <p style="margin: 0; font-size: 17px; color: #4a5060">Mensuel, HT, sans engagement. 3 recherches offertes à l’inscription.</p>
 </div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px">
-<div style="border: 1px solid #e3e5ea; border-radius: 18px; padding: 30px 28px; display: flex; flex-direction: column; gap: 14px">
+<div class="carte-hover" style="border: 1px solid #e3e5ea; border-radius: 18px; padding: 30px 28px; display: flex; flex-direction: column; gap: 14px">
 <span style="font-weight: 600">Essentiel</span>
 <span style="font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 600; letter-spacing: -0.03em; line-height: 1">49 €<span style="font-family: Inter, sans-serif; font-size: 15px; font-weight: 400; color: #4a5060"> / mois</span></span>
 <span style="color: #4a5060">10 recherches par mois</span>
 <a href="app.html" style="display: inline-flex; justify-content: center; align-items: center; min-height: 48px; border-radius: 12px; border: 1px solid #d5d8df; text-decoration: none; font-weight: 500">Commencer</a>
 </div>
-<div style="border: 2px solid #0f1115; border-radius: 18px; padding: 30px 28px; display: flex; flex-direction: column; gap: 14px">
+<div class="carte-hover" style="border: 2px solid #0f1115; border-radius: 18px; padding: 30px 28px; display: flex; flex-direction: column; gap: 14px">
 <span style="font-weight: 600">Pro</span>
 <span style="font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 600; letter-spacing: -0.03em; line-height: 1">149 €<span style="font-family: Inter, sans-serif; font-size: 15px; font-weight: 400; color: #4a5060"> / mois</span></span>
 <span style="color: #4a5060">50 recherches par mois</span>
 <a href="app.html" style="display: inline-flex; justify-content: center; align-items: center; min-height: 48px; border-radius: 12px; background: #5b8cff; color: #0f1115; text-decoration: none; font-weight: 600">Commencer</a>
 </div>
-<div style="border: 1px solid #e3e5ea; border-radius: 18px; padding: 30px 28px; display: flex; flex-direction: column; gap: 14px">
+<div class="carte-hover" style="border: 1px solid #e3e5ea; border-radius: 18px; padding: 30px 28px; display: flex; flex-direction: column; gap: 14px">
 <span style="font-weight: 600">Négociant</span>
 <span style="font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 600; letter-spacing: -0.03em; line-height: 1">399 €<span style="font-family: Inter, sans-serif; font-size: 15px; font-weight: 400; color: #4a5060"> / mois</span></span>
 <span style="color: #4a5060">Recherches illimitées</span>
 <a href="app.html" style="display: inline-flex; justify-content: center; align-items: center; min-height: 48px; border-radius: 12px; border: 1px solid #d5d8df; text-decoration: none; font-weight: 500">Commencer</a>
 </div>
+</div>
+</section>
+
+<section id="faq" style="max-width: 1240px; margin: 0 auto; padding: 0 max(2vw, 16px) clamp(48px, 6vw, 80px); display: flex; flex-wrap: wrap; gap: 48px" data-apparait>
+<h2 style="flex: 1 1 300px; margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: clamp(32px, 3.6vw, 44px); line-height: 1.05; letter-spacing: -0.03em">Questions fréquentes.</h2>
+<div class="faq" style="flex: 2 1 560px; min-width: 0">
+<details><summary>D’où viennent les annonces ?</summary><p>AutoScout24 dans plusieurs pays d’Europe et les ventes aux enchères VPauto, collectés toutes les heures pour les annonces et deux fois par jour pour les enchères. D’autres plateformes seront ajoutées par accords officiels.</p></details>
+<details><summary>Le prix de revente est-il fiable ?</summary><p>Il est calculé sur les annonces françaises du même modèle, en tenant compte de l’année, du kilométrage, de la puissance, de la boîte et du carburant. Chaque fiche donne une fourchette qui couvre 8 prix sur 10 et le nombre d’annonces comparées.</p></details>
+<details><summary>Comment la TVA est-elle traitée ?</summary><p>Le régime est détecté pour chaque véhicule : TVA récupérable avec autoliquidation, TVA sur marge, neuf fiscal ou import hors UE avec douane. Tous les montants sont en HT, le TTC est indiqué en petit.</p></details>
+<details><summary>Qui peut s’abonner ?</summary><p>Les professionnels de l’automobile, avec un numéro SIRET vérifié à l’inscription. 3 recherches sont offertes pour essayer.</p></details>
+<details><summary>Puis-je arrêter quand je veux ?</summary><p>Oui, l’abonnement est mensuel et sans engagement.</p></details>
 </div>
 </section>
 
@@ -158,5 +262,6 @@ a{color:#0f1115}a:hover{color:#2550c9}
 <span>Mentions légales · CGV · Confidentialité</span>
 </div>
 </footer>
+<script src="accueil.js" defer></script>
 </body>
 </html>
