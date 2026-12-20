@@ -6,147 +6,157 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Carbitrage</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@300;400;500&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<!-- Page reprise de la maquette Claude Design « Carbitrage nouveau visuel » (artboard Accueil). -->
 <style>
-.band { padding-block: clamp(40px, 6vw, 96px); padding-inline: max(5vw, 16px); }
-.hero { padding-top: clamp(24px, 4vw, 56px); }
-.band > * { max-width: 1240px; margin-inline: auto; }
-header.site { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px max(5vw, 16px); }
-header.site nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; font-size: 15px; }
-header.site nav a { text-decoration: none; color: var(--ink-3); }
-header.site nav a:hover { color: var(--ink); }
-header.site nav .btn { color: #1a0f1f; min-height: 44px; }
-.hero h1 { font-family: var(--display); font-weight: 300; font-size: clamp(40px, 5.6vw, 80px); line-height: 1.02; letter-spacing: -0.045em; max-width: 19ch; margin: 0; }
-.hero .intro { margin-top: 28px; max-width: 58ch; font-size: 18px; color: var(--ink-2); }
-.hero .boutons { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px; }
-.pont { margin-top: clamp(40px, 5vw, 64px); }
-.pont .tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; color: var(--ink-3); font-size: 14px; }
-.pont .tete b { color: var(--ink); font-weight: 500; font-size: 17px; }
-.barres { margin-top: 20px; display: flex; height: clamp(96px, 14vw, 168px); border-radius: 14px; overflow: hidden; }
-.barres div { display: flex; align-items: flex-end; padding: 14px 16px; font-size: 14px; }
-.b-achat { background: #3b2a44; color: var(--ink-2); }
-.b-frais { background: #8f7aa8; padding: 0 !important; }
-.b-marge { background: var(--marge); color: #1a0f1f; font-weight: 600; }
-.legende { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 20px; }
-.legende span { display: block; font-size: 14px; color: var(--ink-3); }
-.legende strong { display: block; font-family: var(--display); font-weight: 300; font-size: clamp(28px, 3.4vw, 44px); letter-spacing: -0.03em; line-height: 1.1; }
-.legende .rose strong { color: var(--marge); font-weight: 400; }
-.sec h2 { font-family: var(--display); font-weight: 300; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.05; letter-spacing: -0.035em; margin: 0 0 40px; max-width: 20ch; }
-.etapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-.etapes article { padding: 28px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
-.etapes h3 { margin: 0 0 10px; font-size: 19px; font-weight: 500; }
-.etapes p { color: var(--ink-3); }
-.fiche-liste div { display: flex; flex-wrap: wrap; gap: 6px 40px; padding: 22px 0; border-top: 1px solid var(--line); }
-.fiche-liste b { flex: 0 0 220px; font-weight: 500; font-size: 17px; }
-.fiche-liste span { flex: 1 1 300px; color: var(--ink-3); }
-.encheres { background: var(--marge); color: #1a0f1f; }
-.encheres p { max-width: 60ch; font-size: 18px; }
-.encheres .chiffre { margin-top: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
-.encheres .chiffre strong { display: block; font-family: var(--display); font-weight: 300; font-size: clamp(36px, 5vw, 64px); letter-spacing: -0.04em; line-height: 1; }
-.encheres .btn { margin-top: 36px; background: #1a0f1f; color: #ffffff; border-color: #1a0f1f; }
-.tarifs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-.tarifs article { padding: 32px 28px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; gap: 14px; }
-.tarifs article.mis { border-color: var(--marge); }
-.tarifs .prix { font-family: var(--display); font-weight: 300; font-size: 56px; letter-spacing: -0.04em; line-height: 1; }
-.tarifs .prix small { font-family: Inter, sans-serif; font-size: 15px; letter-spacing: 0; color: var(--ink-3); }
-.tarifs p { color: var(--ink-3); }
-.tarifs .btn { margin-top: auto; }
-footer.site { padding: 32px max(5vw, 16px); border-top: 1px solid var(--line); color: var(--ink-4); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#ffffff;font-family:Inter,system-ui,sans-serif;color:#0f1115;overflow-x:clip}
+a{color:#0f1115}a:hover{color:#c2410c}
+:focus-visible{outline:2px solid #0f1115;outline-offset:2px}
 </style>
 </head>
 <body>
-
-<header class="site">
-<a class="logo" href="#top"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l6-7 4 4 8-9" stroke="#ff8fa3" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Carbitrage</span></a>
-<nav>
-<a href="#fonctionnement">Fonctionnement</a>
-<a href="#encheres">Enchères</a>
-<a href="#tarifs">Tarifs</a>
-<a href="app.html">Connexion</a>
-<a class="btn noir" href="app.html">Essayer</a>
+<header style="max-width: 1240px; margin: 0 auto; padding: 22px max(2vw, 16px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="#top" style="display: flex; align-items: center; gap: 10px; text-decoration: none">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#0f1115"></rect><path d="M7 19l5-6 4 4 7-8" stroke="#ff6a2b" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">Carbitrage</span>
+</a>
+<nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; font-size: 15px">
+<a href="#fonctionnement" style="text-decoration: none; color: #4a5060">Fonctionnement</a>
+<a href="#encheres" style="text-decoration: none; color: #4a5060">Enchères</a>
+<a href="#tarifs" style="text-decoration: none; color: #4a5060">Tarifs</a>
+<a href="app.html" style="text-decoration: none; color: #4a5060">Connexion</a>
+<a href="app.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 10px; background: #0f1115; color: #ffffff; text-decoration: none; font-weight: 600">Essayer</a>
 </nav>
 </header>
 
-<main>
-<section class="band hero" id="top">
-<div>
-<h1>Les meilleures affaires VO d’Europe, marge déjà calculée.</h1>
-<p class="intro">Carbitrage parcourt les annonces et les ventes aux enchères en France et en Europe, puis calcule pour chaque véhicule votre marge nette HT : achat, import, TVA et revente en France.</p>
-<div class="boutons">
-<a class="btn noir" href="app.html">3 recherches offertes</a>
-<a class="btn" href="#tarifs">Voir les tarifs</a>
+<section id="top" style="max-width: 1240px; margin: 0 auto; padding: 32px max(2vw, 16px) 72px; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+<div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<span style="align-self: flex-start; padding: 6px 12px; border-radius: 999px; background: #fff1ea; color: #9a3412; font-size: 14px; font-weight: 500">Pour les professionnels du VO · SIRET vérifié</span>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: clamp(40px, 5vw, 64px); line-height: 1.02; letter-spacing: -0.035em">Les meilleures affaires VO d’Europe, marge déjà calculée.</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #4a5060; max-width: 54ch">Carbitrage parcourt les annonces et les ventes aux enchères en France et en Europe, puis calcule pour chaque véhicule votre marge nette HT : achat, import, TVA et revente en France.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="app.html" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 12px; background: #ff6a2b; color: #0f1115; text-decoration: none; font-weight: 600; font-size: 16px">3 recherches offertes</a>
+<a href="#tarifs" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 12px; border: 1px solid #d5d8df; color: #0f1115; text-decoration: none; font-weight: 500; font-size: 16px">Voir les tarifs</a>
+</div>
 </div>
 
-<div class="pont">
-<div class="tete"><b>Volvo XC60 B4 Core · 2024 · 36 155 km</b><span>Acheté en Allemagne · exemple réel AutoScout24 du 17/12/2026</span></div>
-<div class="barres" role="img" aria-label="Revente 33 325 € HT : achat 22 176 €, transport et documents 1 100 €, marge 10 049 €">
-<div class="b-achat" style="flex: 22176">Achat</div>
-<div class="b-frais" style="flex: 1100"></div>
-<div class="b-marge" style="flex: 10049">Marge</div>
+<div style="flex: 1 1 520px; min-width: 0; position: relative; border-radius: 24px; background: #f4f5f7; padding: 36px 32px 28px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 14px; color: #4a5060">
+<span style="font-weight: 600; color: #0f1115; font-size: 16px">Volvo XC60 B4 Core · 2024 · 36 155 km</span>
+<span>Acheté en Allemagne · exemple réel du 17/12/2026</span>
 </div>
-<div class="legende">
-<div><span>Achat</span><strong>22 176 € HT</strong></div>
-<div><span>Transport et documents</span><strong>1 100 € HT</strong></div>
-<div><span>Revente en France</span><strong>39 990 € TTC</strong></div>
-<div class="rose"><span>Marge nette</span><strong>10 049 € HT</strong></div>
+<svg viewBox="0 0 640 230" style="width: 100%; height: auto; display: block" role="img" aria-label="Silhouette d’un SUV">
+<ellipse cx="320" cy="212" rx="285" ry="12" fill="#dfe2e8"></ellipse>
+<path d="M58 168 C58 140 70 128 96 122 L170 110 C200 80 238 58 290 54 L420 54 C462 54 492 74 522 106 L568 116 C592 122 604 136 604 156 L604 176 C604 184 598 190 590 190 L72 190 C64 190 58 184 58 176 Z" fill="#0f1115"></path>
+<path d="M190 112 C214 88 244 72 286 69 L350 69 L350 112 Z" fill="#c9d4e6"></path>
+<path d="M366 69 L418 69 C452 69 476 86 500 112 L366 112 Z" fill="#c9d4e6"></path>
+<path d="M190 112 C214 88 244 72 286 69 L300 69 C262 74 234 90 214 112 Z" fill="#ffffff" opacity="0.55"></path>
+<rect x="62" y="150" width="542" height="6" fill="#2b2f38"></rect>
+<rect x="560" y="128" width="34" height="10" rx="5" fill="#ff6a2b"></rect>
+<rect x="66" y="132" width="26" height="9" rx="4.5" fill="#f5f6f8"></rect>
+<circle cx="170" cy="188" r="38" fill="#1c1f26"></circle><circle cx="170" cy="188" r="20" fill="#9aa1ad"></circle><circle cx="170" cy="188" r="7" fill="#1c1f26"></circle>
+<circle cx="488" cy="188" r="38" fill="#1c1f26"></circle><circle cx="488" cy="188" r="20" fill="#9aa1ad"></circle><circle cx="488" cy="188" r="7" fill="#1c1f26"></circle>
+</svg>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px">
+<div style="background: #ffffff; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #4a5060">Achat en Allemagne</span><b style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600">22 176 € HT</b></div>
+<div style="background: #ffffff; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #4a5060">Revente en France</span><b style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600">39 990 € TTC</b></div>
+<div style="background: #0f1115; color: #ffffff; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #c3c7d0">Marge nette</span><b style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600; color: #ff6a2b">10 049 € HT</b></div>
+</div>
+</div>
+</section>
+
+<section id="fonctionnement" style="background: #f4f5f7; padding: clamp(48px, 6vw, 80px) max(2vw, 16px)">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: clamp(32px, 3.6vw, 44px); line-height: 1.05; letter-spacing: -0.03em">Trois étapes, aucun calcul à faire.</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px">
+<div style="background: #ffffff; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0f1115" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<h3 style="margin: 0; font-size: 20px; font-weight: 600">Vous choisissez</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #4a5060">Type, origine, marque, modèle, carburant, boîte, carrosserie, budget et pays d’achat, dans des listes.</p>
+</div>
+<div style="background: #ffffff; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0f1115" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 7h8M8 12h3M13 12h3M8 16h3M13 16h3"></path></svg>
+<h3 style="margin: 0; font-size: 20px; font-weight: 600">Carbitrage chiffre</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #4a5060">Achat HT, transport, douane, TVA, puis revente estimée d’après les annonces françaises du même modèle, avec sa fourchette.</p>
+</div>
+<div style="background: #ffffff; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0f1115" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6 4 4 6-7"></path><path d="M15 8h5v5"></path></svg>
+<h3 style="margin: 0; font-size: 20px; font-weight: 600">Vous achetez</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #4a5060">Les affaires classées par marge nette HT, avec la photo, la fiche détaillée et le lien vers l’annonce.</p>
 </div>
 </div>
 </div>
 </section>
 
-<section class="band sec" id="fonctionnement">
-<div>
-<h2>Trois étapes, aucun calcul à faire.</h2>
-<div class="etapes">
-<article><h3>Vous choisissez</h3><p>Type de véhicule, origine, marque, modèle, carburant, boîte, carrosserie, budget et pays d’achat, dans des listes.</p></article>
-<article><h3>Carbitrage chiffre</h3><p>Achat HT, transport, douane, TVA, puis revente estimée d’après les annonces françaises du même modèle, avec sa fourchette.</p></article>
-<article><h3>Vous achetez</h3><p>Les affaires classées par marge nette HT, avec la photo, la fiche détaillée et le lien vers l’annonce.</p></article>
+<section style="max-width: 1240px; margin: 0 auto; padding: clamp(48px, 6vw, 80px) max(2vw, 16px); display: flex; flex-wrap: wrap; gap: 48px">
+<h2 style="flex: 1 1 300px; margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: clamp(32px, 3.6vw, 44px); line-height: 1.05; letter-spacing: -0.03em">Tout est dans la fiche.</h2>
+<div style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; gap: 6px 32px; padding: 20px 0; border-top: 1px solid #e3e5ea"><b style="flex: 0 0 200px; font-weight: 600">TVA</b><span style="flex: 1 1 280px; color: #4a5060; line-height: 1.6">Récupérable avec autoliquidation, sur marge, neuf fiscal ou import hors UE : détectée automatiquement. Tout en HT, le TTC en petit.</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 32px; padding: 20px 0; border-top: 1px solid #e3e5ea"><b style="flex: 0 0 200px; font-weight: 600">Coût de revient</b><span style="flex: 1 1 280px; color: #4a5060; line-height: 1.6">Conversion de devise, transport par pays modifiable, douane, documents.</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 32px; padding: 20px 0; border-top: 1px solid #e3e5ea"><b style="flex: 0 0 200px; font-weight: 600">Carte grise et malus</b><span style="flex: 1 1 280px; color: #4a5060; line-height: 1.6">Calculés à part et refacturés au client, avec le prix total qu’il paiera.</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 32px; padding: 20px 0; border-top: 1px solid #e3e5ea"><b style="flex: 0 0 200px; font-weight: 600">Revente</b><span style="flex: 1 1 280px; color: #4a5060; line-height: 1.6">Cote calculée sur les annonces françaises du modèle, avec une fourchette qui couvre 8 prix sur 10.</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 32px; padding: 20px 0; border-top: 1px solid #e3e5ea; border-bottom: 1px solid #e3e5ea"><b style="flex: 0 0 200px; font-weight: 600">Barèmes à jour</b><span style="flex: 1 1 280px; color: #4a5060; line-height: 1.6">Taux BCE quotidiens, veille des textes officiels, chaque changement validé avant d’être appliqué.</span></div>
+</div>
+</section>
+
+<section id="encheres" style="background: #0f1115; color: #ffffff; padding: clamp(48px, 6vw, 80px) max(2vw, 16px)">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+<div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: clamp(32px, 3.6vw, 44px); line-height: 1.05; letter-spacing: -0.03em">Aux enchères, sachez où vous arrêter.</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #c3c7d0">Pour chaque lot VPauto à venir, Carbitrage estime la revente en France et donne l’enchère maximale qui garde votre marge, frais de vente et de dossier compris.</p>
+<a href="app.html#encheres" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 12px; background: #ff6a2b; color: #0f1115; text-decoration: none; font-weight: 600">Voir les lots</a>
+</div>
+<div style="flex: 1 1 420px; min-width: 0; background: #1b1e25; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: #c3c7d0"><span>Volvo XC90 · 2021 · 193 705 km</span><span>Vente lun. 28 déc.</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; font-size: 14px; color: #c3c7d0"><span>Estimation VPauto</span><span>17 800 – 18 600 €</span></div>
+<div style="height: 12px; border-radius: 6px; background: #2b2f38; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 54%; border-radius: 6px; background: #6b7280"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px; color: #c3c7d0"><span>Votre enchère max</span><span style="color: #ff6a2b; font-weight: 600">26 300 €</span></div>
+<div style="height: 12px; border-radius: 6px; background: #2b2f38; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 77%; border-radius: 6px; background: #ff6a2b"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px; color: #c3c7d0"><span>Revente estimée en France</span><span>34 310 € TTC</span></div>
+<div style="height: 12px; border-radius: 6px; background: #2b2f38; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 6px; background: #ffffff"></div></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-top: 6px; border-top: 1px solid #2b2f38">
+<div><b style="display: block; font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 600">1 492</b><span style="font-size: 14px; color: #c3c7d0">lots lus à la collecte du 19/12</span></div>
+<div><b style="display: block; font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 600">2 fois</b><span style="font-size: 14px; color: #c3c7d0">par jour, mise à jour</span></div>
+</div>
 </div>
 </div>
 </section>
 
-<section class="band sec">
-<div>
-<h2>Tout est dans la fiche.</h2>
-<div class="fiche-liste">
-<div><b>TVA</b><span>Récupérable avec autoliquidation, sur marge, neuf fiscal ou import hors UE : détectée automatiquement. Tout en HT, le TTC en petit.</span></div>
-<div><b>Coût de revient</b><span>Conversion de devise, transport par pays modifiable, douane, documents.</span></div>
-<div><b>Carte grise et malus</b><span>Calculés à part et refacturés au client, avec le prix total qu’il paiera.</span></div>
-<div><b>Revente</b><span>Cote calculée sur les annonces françaises du modèle (âge, kilométrage, puissance, finition), avec une fourchette qui couvre 8 prix sur 10.</span></div>
-<div><b>Barèmes à jour</b><span>Taux BCE quotidiens, veille des textes officiels, chaque changement validé avant d’être appliqué.</span></div>
+<section id="tarifs" style="max-width: 1240px; margin: 0 auto; padding: clamp(48px, 6vw, 80px) max(2vw, 16px); display: flex; flex-direction: column; gap: 36px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: clamp(32px, 3.6vw, 44px); line-height: 1.05; letter-spacing: -0.03em">Tarifs simples.</h2>
+<p style="margin: 0; font-size: 17px; color: #4a5060">Mensuel, HT, sans engagement. 3 recherches offertes à l’inscription.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px">
+<div style="border: 1px solid #e3e5ea; border-radius: 18px; padding: 30px 28px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-weight: 600">Essentiel</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 600; letter-spacing: -0.03em; line-height: 1">49 €<span style="font-family: Inter, sans-serif; font-size: 15px; font-weight: 400; color: #4a5060"> / mois</span></span>
+<span style="color: #4a5060">10 recherches par mois</span>
+<a href="app.html" style="display: inline-flex; justify-content: center; align-items: center; min-height: 48px; border-radius: 12px; border: 1px solid #d5d8df; text-decoration: none; font-weight: 500">Commencer</a>
+</div>
+<div style="border: 2px solid #0f1115; border-radius: 18px; padding: 30px 28px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-weight: 600">Pro</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 600; letter-spacing: -0.03em; line-height: 1">149 €<span style="font-family: Inter, sans-serif; font-size: 15px; font-weight: 400; color: #4a5060"> / mois</span></span>
+<span style="color: #4a5060">50 recherches par mois</span>
+<a href="app.html" style="display: inline-flex; justify-content: center; align-items: center; min-height: 48px; border-radius: 12px; background: #ff6a2b; color: #0f1115; text-decoration: none; font-weight: 600">Commencer</a>
+</div>
+<div style="border: 1px solid #e3e5ea; border-radius: 18px; padding: 30px 28px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-weight: 600">Négociant</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 600; letter-spacing: -0.03em; line-height: 1">399 €<span style="font-family: Inter, sans-serif; font-size: 15px; font-weight: 400; color: #4a5060"> / mois</span></span>
+<span style="color: #4a5060">Recherches illimitées</span>
+<a href="app.html" style="display: inline-flex; justify-content: center; align-items: center; min-height: 48px; border-radius: 12px; border: 1px solid #d5d8df; text-decoration: none; font-weight: 500">Commencer</a>
 </div>
 </div>
 </section>
 
-<section class="band sec encheres" id="encheres">
-<div>
-<h2>Aux enchères, sachez où vous arrêter.</h2>
-<p>Pour chaque lot VPauto à venir, Carbitrage estime la revente en France et vous donne l’enchère maximale qui garde votre marge, frais de vente et de dossier compris. Pour une autre salle, décrivez le lot et obtenez le même conseil.</p>
-<div class="chiffre">
-<div><strong>1 492</strong>lots lus à la collecte du 19/12/2026</div>
-<div><strong>2 fois</strong>par jour, mise à jour des lots</div>
-</div>
-<a class="btn" href="app.html#encheres">Voir les lots</a>
-</div>
-</section>
-
-<section class="band sec" id="tarifs">
-<div>
-<h2>Tarifs simples.</h2>
-<p class="muted" style="margin: -24px 0 36px; font-size: 17px">Mensuel, HT, sans engagement. 3 recherches offertes à l’inscription.</p>
-<div class="tarifs">
-<article><span>Essentiel</span><div class="prix">49 € <small>/ mois</small></div><p>10 recherches par mois</p><a class="btn" href="app.html">Commencer</a></article>
-<article class="mis"><span>Pro</span><div class="prix">149 € <small>/ mois</small></div><p>50 recherches par mois</p><a class="btn noir" href="app.html">Commencer</a></article>
-<article><span>Négociant</span><div class="prix">399 € <small>/ mois</small></div><p>Recherches illimitées</p><a class="btn" href="app.html">Commencer</a></article>
-</div>
-</div>
-</section>
-</main>
-
-<footer class="site">
+<footer style="border-top: 1px solid #e3e5ea; padding: 28px max(2vw, 16px)">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 14px; color: #4a5060">
 <span>© Carbitrage · [RAISON SOCIALE] · SIRET [NUMÉRO]</span>
 <span>Mentions légales · CGV · Confidentialité</span>
+</div>
 </footer>
 </body>
 </html>
